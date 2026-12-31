@@ -15,7 +15,7 @@ Delayland models the complete analog-digital-analog (ADA) signal path from the R
 
 ## Preset Library
 
-The internal browser contains 28 presets: the existing A/B and studio groups, plus four black-box translations of one-tap vintage reference settings. The translations map time and feedback directly, map the reference Mix 50% balance to `INPUT ATT = -2.5 dB` and `DELAY OUT = 32`, and disable reference-only grit, smear, high-pass, modulation, ducking, stereo offset, and tap patterns. This is a proxy-derived listening set, not a claim of hardware identity; see [docs/ROADMAP.md](docs/ROADMAP.md) for measurements and unresolved differences.
+The 28 presets include four one-tap Vintage comparisons in positions 09–12. They activate the calibrated Vintage Reference path. The other 24 use the Roland circuit model. See the [A/B guide and measurements](docs/AB.md) for matching NA Delay3000 settings, exported states and limitations.
 
 ## Building & Testing
 
