@@ -13,9 +13,9 @@ Delayland models the complete analog-digital-analog (ADA) signal path from the R
 - **12+2-Bit Floating-Point Companding PCM (`IC2/3`, `TDB0119`, `HI-303`, `AM6012`):** Peak-hold auto-ranging (`0 dB`, `-11.73 dB`, `-22.61 dB`) with 12-bit signed mantissa stored in a true 65,536-sample DRAM ring buffer.
 - **True Variable-Sample-Rate (VSR) VCO & Unipolar Modulation (`BA662A`, `KV1226`, `VR8`):** `43.55 kHz` (`×1`) / `21.77 kHz` (`×2`) variable clock slowed up to `×1.5` (`4500 ms`) via rear `VR8`, swept strictly upward (`1.0×–1.5×`) by unipolar `0 V to −6 V` triangle modulation, plus `HOLD` DRAM write-inhibit and **Dual Stereo (`INV CV`)** twin-unit mode (`INV OUT -> CV IN`).
 
-## Factory Memories
+## Preset Library
 
-Includes all 8 original 1983 Roland SDE-3000 factory memories (`A-1 Echo` through `B-4 Long Delay / Sound on Sound`) accessible from the front-panel Bank A/B buttons and DAW preset browser, plus 4 dual-rack studio presets.
+The internal browser contains 28 presets: the existing A/B and studio groups, plus four black-box translations of one-tap vintage reference settings. The translations map time and feedback directly, map the reference Mix 50% balance to `INPUT ATT = -2.5 dB` and `DELAY OUT = 32`, and disable reference-only grit, smear, high-pass, modulation, ducking, stereo offset, and tap patterns. This is a proxy-derived listening set, not a claim of hardware identity; see [docs/ROADMAP.md](docs/ROADMAP.md) for measurements and unresolved differences.
 
 ## Building & Testing
 

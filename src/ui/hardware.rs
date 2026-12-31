@@ -7,14 +7,14 @@
 //!
 //! Left-to-right layout mirrors the real 1983 unit:
 //! `POWER/BYPASS & INPUT` -> `MODULATION` -> `DIGITAL DELAY TIME DISPLAY & SWITCHES`
-//! -> `FEEDBACK & DELAY OUT` -> `MEMORY (A-1..B-4 + 24-preset selector)`.
+//! -> `FEEDBACK & DELAY OUT` -> `MEMORY (A-1..B-4 + 28-preset selector)`.
 
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
 use truce::prelude::*;
 use truce_core::editor::{Editor, PluginContext};
-use truce_egui::{EguiEditor, EditorUi};
+use truce_egui::{EditorUi, EguiEditor};
 
 use crate::factory::{FACTORY_PRESETS, recall_memory_in_ui};
 use crate::params::{DelaylandParams, OutputRouting, SyncDivision, UnigainLevel, sanitize_bpm};
@@ -127,7 +127,10 @@ impl EditorUi<DelaylandParams> for HardwareSde3000Ui {
         // Roland signature teal/silver horizontal hairline
         let y_rule = header.bottom();
         ui.painter().line_segment(
-            [Pos2::new(panel.left(), y_rule), Pos2::new(panel.right(), y_rule)],
+            [
+                Pos2::new(panel.left(), y_rule),
+                Pos2::new(panel.right(), y_rule),
+            ],
             Stroke::new(2.0_f32, ROLAND_ACCENT),
         );
 
@@ -145,7 +148,10 @@ impl EditorUi<DelaylandParams> for HardwareSde3000Ui {
             secs[i] = Rect::from_min_size(Pos2::new(x, body.top()), Vec2::new(sw, body.height()));
             if i > 0 {
                 ui.painter().line_segment(
-                    [Pos2::new(x, body.top() + 4.0), Pos2::new(x, body.bottom() - 4.0)],
+                    [
+                        Pos2::new(x, body.top() + 4.0),
+                        Pos2::new(x, body.bottom() - 4.0),
+                    ],
                     Stroke::new(1.0_f32, PANEL_LINE),
                 );
             }
@@ -161,12 +167,7 @@ impl EditorUi<DelaylandParams> for HardwareSde3000Ui {
 }
 
 impl HardwareSde3000Ui {
-    fn draw_header(
-        &mut self,
-        ui: &mut Ui,
-        ctx: &PluginContext<DelaylandParams>,
-        rect: Rect,
-    ) {
+    fn draw_header(&mut self, ui: &mut Ui, ctx: &PluginContext<DelaylandParams>, rect: Rect) {
         let p = ui.painter();
         let cy = rect.center().y;
 
@@ -193,10 +194,7 @@ impl HardwareSde3000Ui {
         );
         let bypass_val = ctx.params().bypass.value();
         if hardware_button(ui, bypass_rect, "BYPASS", bypass_val, LED_RED) {
-            ctx.automate(
-                ctx.params().bypass.id(),
-                if bypass_val { 0.0 } else { 1.0 },
-            );
+            ctx.automate(ctx.params().bypass.id(), if bypass_val { 0.0 } else { 1.0 });
         }
 
         let nav_w = 240.0;
@@ -285,7 +283,10 @@ impl HardwareSde3000Ui {
         let is_m20 = params.unigain.value() == UnigainLevel::Minus20dBm;
         let half = (w - 4.0) * 0.5;
         let r1 = Rect::from_min_size(u_r.min, Vec2::new(half, 26.0));
-        let r2 = Rect::from_min_size(Pos2::new(u_r.left() + half + 4.0, u_r.top()), Vec2::new(half, 26.0));
+        let r2 = Rect::from_min_size(
+            Pos2::new(u_r.left() + half + 4.0, u_r.top()),
+            Vec2::new(half, 26.0),
+        );
         if hardware_button(ui, r1, "+4 dBm", !is_m20, LED_GREEN) {
             ctx.automate(params.unigain.id(), 0.0);
         }
@@ -656,7 +657,10 @@ impl HardwareSde3000Ui {
             let col = i % 2;
             let mem_idx = indices[i];
             let r = Rect::from_min_size(
-                Pos2::new(x0 + col as f32 * (bw + gap), start_y + row as f32 * (bh + gap)),
+                Pos2::new(
+                    x0 + col as f32 * (bw + gap),
+                    start_y + row as f32 * (bh + gap),
+                ),
                 Vec2::new(bw, bh),
             );
             let active = self.active_preset == mem_idx;
@@ -708,7 +712,11 @@ fn section_title(p: &egui::Painter, rect: Rect, title: &str) {
 
 fn small_flat_btn(ui: &mut Ui, rect: Rect, label: &str) -> bool {
     let resp = ui.allocate_rect(rect, Sense::click());
-    let bg = if resp.hovered() { BTN_ON_BG } else { BTN_OFF_BG };
+    let bg = if resp.hovered() {
+        BTN_ON_BG
+    } else {
+        BTN_OFF_BG
+    };
     let p = ui.painter();
     p.rect_filled(rect, CornerRadius::same(2), bg);
     p.rect_stroke(
@@ -717,7 +725,13 @@ fn small_flat_btn(ui: &mut Ui, rect: Rect, label: &str) -> bool {
         Stroke::new(1.0_f32, PANEL_LINE),
         StrokeKind::Inside,
     );
-    p.text(rect.center(), Align2::CENTER_CENTER, label, font_bold(12.0), SILKSCREEN);
+    p.text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        label,
+        font_bold(12.0),
+        SILKSCREEN,
+    );
     resp.clicked()
 }
 
@@ -748,7 +762,11 @@ fn hardware_button(ui: &mut Ui, rect: Rect, label: &str, active: bool, led_color
     p.rect_filled(
         led_r,
         CornerRadius::ZERO,
-        if active { led_color } else { Color32::from_rgb(28, 30, 34) },
+        if active {
+            led_color
+        } else {
+            Color32::from_rgb(28, 30, 34)
+        },
     );
 
     p.text(
@@ -776,7 +794,11 @@ fn draw_led_meter(p: &egui::Painter, rect: Rect, peak_lin: f32) {
         let col = if i == 5 {
             if lit { LED_RED } else { LED_RED_OFF }
         } else if i == 4 {
-            if lit { LED_AMBER } else { Color32::from_rgb(56, 44, 18) }
+            if lit {
+                LED_AMBER
+            } else {
+                Color32::from_rgb(56, 44, 18)
+            }
         } else if lit {
             LED_GREEN
         } else {
@@ -839,8 +861,15 @@ fn hardware_knob(
     if resp.hovered() {
         let scroll = ui.input(|i| i.smooth_scroll_delta.y);
         if scroll.abs() > 0.1 {
-            let step = if ui.input(|i| i.modifiers.shift) { 0.005 } else { 0.02 };
-            ctx.automate(param_id, (norm + f64::from(scroll.signum()) * step).clamp(0.0, 1.0));
+            let step = if ui.input(|i| i.modifiers.shift) {
+                0.005
+            } else {
+                0.02
+            };
+            ctx.automate(
+                param_id,
+                (norm + f64::from(scroll.signum()) * step).clamp(0.0, 1.0),
+            );
         }
     }
 
@@ -855,8 +884,14 @@ fn hardware_knob(
         let a = start_ang + u_t * sweep;
         p.line_segment(
             [
-                Pos2::new(center.x + (r + 3.0) * a.cos(), center.y + (r + 3.0) * a.sin()),
-                Pos2::new(center.x + (r + 8.0) * a.cos(), center.y + (r + 8.0) * a.sin()),
+                Pos2::new(
+                    center.x + (r + 3.0) * a.cos(),
+                    center.y + (r + 3.0) * a.sin(),
+                ),
+                Pos2::new(
+                    center.x + (r + 8.0) * a.cos(),
+                    center.y + (r + 8.0) * a.sin(),
+                ),
             ],
             Stroke::new(2.0_f32, u_col),
         );
@@ -871,8 +906,14 @@ fn hardware_knob(
     let ang = start_ang + (norm.clamp(0.0, 1.0) as f32) * sweep;
     p.line_segment(
         [
-            Pos2::new(center.x + r * 0.25 * ang.cos(), center.y + r * 0.25 * ang.sin()),
-            Pos2::new(center.x + (r - 2.0) * ang.cos(), center.y + (r - 2.0) * ang.sin()),
+            Pos2::new(
+                center.x + r * 0.25 * ang.cos(),
+                center.y + r * 0.25 * ang.sin(),
+            ),
+            Pos2::new(
+                center.x + (r - 2.0) * ang.cos(),
+                center.y + (r - 2.0) * ang.sin(),
+            ),
         ],
         Stroke::new(2.5_f32, SILKSCREEN),
     );

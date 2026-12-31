@@ -1,15 +1,14 @@
 //! Offline CLI renderer and CPU real-time benchmark for Delayland.
 //!
 //! Usage:
-//! ```text
-//! delayland-render <out.wav> <mode|preset> [seconds] [sample_rate]
-//! ```
+//! `delayland-render <out.wav> <mode|preset> [seconds] [sample_rate] [signal] [level_dbfs]`
 //! Modes:
 //! - `ir-x1-off`   : Hardware IR mode (TIME x1, FILTER OFF, Delay Only, 10 ms, FB 0, OUT 60)
 //! - `ir-x1-on`    : Hardware IR mode (TIME x1, FILTER ON,  Delay Only, 10 ms, FB 0, OUT 60)
 //! - `ir-x2-off`   : Hardware IR mode (TIME x2, FILTER OFF, Delay Only, 10 ms, FB 0, OUT 60)
 //! - `ir-x2-on`    : Hardware IR mode (TIME x2, FILTER ON,  Delay Only, 10 ms, FB 0, OUT 60)
-//! - `a1`..`b4`    : Render authentic 1983 factory memory A-1..B-4 on a test pluck/chord
+//! - `a1`..`b4`    : Render 1983 A-1..B-4 memories on a test pluck/chord
+//! - `ref-1`..`ref-4`: Render proxy presets as wet/mixed impulses or 1 kHz bursts
 //! - `bench`       : Run CPU x-real-time benchmark (steady, runaway feedback, idle sleep)
 
 use std::env;
@@ -19,7 +18,7 @@ use std::time::Instant;
 
 use delayland::dsp::channel::ChannelParams;
 use delayland::dsp::{DelaylandDsp, StereoMode};
-use delayland::factory::HARDWARE_MEMORIES;
+use delayland::factory::{FACTORY_PRESETS, HARDWARE_MEMORIES, PresetCategory, apply_memory_direct};
 use delayland::params::DelaylandParams;
 use truce::prelude::*;
 
@@ -168,6 +167,8 @@ fn main() {
     let mode = args.get(2).map_or("a1", String::as_str);
     let secs: f64 = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(2.0);
     let sr: f64 = args.get(4).and_then(|s| s.parse().ok()).unwrap_or(48_000.0);
+    let signal = args.get(5).map_or("impulse", String::as_str);
+    let level_dbfs: f64 = args.get(6).and_then(|s| s.parse().ok()).unwrap_or(-20.0);
 
     let mut dsp = DelaylandDsp::new(sr);
     let num_frames = (secs * sr).round() as usize;
@@ -184,7 +185,76 @@ fn main() {
             // Linear-regime impulse (-12 dBFS = 0.25) well below HeadAmp/Ferrite knees
             for i in 0..num_frames {
                 let imp = if i == 64 { 0.25f32 } else { 0.0f32 };
-                let (l, r) = dsp.process_frame(imp, imp, &p, StereoMode::DelayOnly, 0.0, false, false);
+                let (l, r) =
+                    dsp.process_frame(imp, imp, &p, StereoMode::DelayOnly, 0.0, false, false);
+                out_l[i] = l;
+                out_r[i] = r;
+            }
+        }
+        _ if mode.starts_with("ref-") => {
+            let mem = FACTORY_PRESETS
+                .iter()
+                .find(|mem| {
+                    mem.category == PresetCategory::BlackBoxReference
+                        && mem.slot.eq_ignore_ascii_case(mode)
+                })
+                .unwrap_or_else(|| {
+                    eprintln!("Unknown reference preset: {mode}");
+                    std::process::exit(2);
+                });
+            let params = DelaylandParams::default();
+            apply_memory_direct(&params, mem);
+            let (signal_kind, wet_only) = match signal {
+                "impulse" | "wet-impulse" => ("impulse", true),
+                "burst" | "wet-burst" => ("burst", true),
+                "mix-impulse" => ("impulse", false),
+                "mix-burst" => ("burst", false),
+                _ => {
+                    eprintln!(
+                        "Unknown reference signal: {signal} (use wet-impulse, wet-burst, mix-impulse, or mix-burst)"
+                    );
+                    std::process::exit(2);
+                }
+            };
+            let mut ch = params.snapshot_channel();
+            if wet_only {
+                ch.delay_out = 60.0;
+                ch.input_att_db = 0.0;
+            }
+            dsp.snap_controls(&ch, 0.0, false);
+            let output_mode = if wet_only {
+                StereoMode::DelayOnly
+            } else {
+                StereoMode::Mixed
+            };
+
+            // Wet-only isolates the repeat; mixed mode compares the translated preset balance.
+            for i in 0..num_frames {
+                let input = match signal_kind {
+                    "impulse" => {
+                        if i == 64 {
+                            10.0_f64.powf(level_dbfs / 20.0) as f32
+                        } else {
+                            0.0
+                        }
+                    }
+                    "burst" => {
+                        let start = 64;
+                        let duration = (0.1 * sr) as usize;
+                        if (start..start + duration).contains(&i) {
+                            let pos = i - start;
+                            let phase = core::f64::consts::TAU * 1_000.0 * pos as f64 / sr;
+                            let window = 0.5
+                                - 0.5
+                                    * (core::f64::consts::TAU * pos as f64 / duration as f64).cos();
+                            (10.0_f64.powf(level_dbfs / 20.0) * window * phase.sin()) as f32
+                        } else {
+                            0.0
+                        }
+                    }
+                    _ => unreachable!(),
+                };
+                let (l, r) = dsp.process_frame(input, input, &ch, output_mode, 0.0, false, false);
                 out_l[i] = l;
                 out_r[i] = r;
             }

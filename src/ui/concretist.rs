@@ -3,7 +3,7 @@
 //!
 //! - **Top Bar (`y = 0..92`, 5 px signature rule across full width):**
 //!   `delayland` title · `< [grid] Current Preset >` (clicking the name opens the
-//!   full-window 24-preset grid) · 3-light cookie (`papel / cor / noite`) & `bypass`.
+//!   full-window 28-preset grid) · 3-light cookie (`papel / cor / noite`) & `bypass`.
 //! - **Upper Band (`Stage + Digital Time Readout`):**
 //!   Left `34%` = SDE-3000 Time Readout (`ms` or DAW Sync division + BPM, live
 //!   clock bandwidth, interactive time slider or 14-division DAW sync matrix).
@@ -25,14 +25,12 @@ use crate::ui::look;
 use egui::{Align2, CornerRadius, Pos2, Rect, ScrollArea, Sense, Stroke, Ui, Vec2};
 use truce::prelude::*;
 use truce_core::editor::{Editor, PluginContext};
-use truce_egui::{EguiEditor, EditorUi};
+use truce_egui::{EditorUi, EguiEditor};
 
 use crate::factory::{FACTORY_PRESETS, PresetCategory, recall_memory_in_ui};
 use crate::params::{DelaylandParams, OutputRouting, SyncDivision, UnigainLevel, sanitize_bpm};
 use crate::ui::figure::{FigureTelemetry, draw_echo_field};
-use crate::ui::look::{
-    LightMode, Scheme, font_bold, font_reg, install_fonts, panel_planes, rgb,
-};
+use crate::ui::look::{LightMode, Scheme, font_bold, font_reg, install_fonts, panel_planes, rgb};
 use crate::ui::parts::{
     KandinskyKind, capsule_toggle, choice_row, cookie_toggle, draw_input_bar_meter,
     draw_preset_sign, kandinsky_control, rail_slider,
@@ -394,7 +392,8 @@ impl DelaylandConcretistUi {
             *hovered_hint = Some(if self.preset_grid_open {
                 "close preset grid and return to the SDE-3000 panel".to_string()
             } else {
-                "open the full 24-preset grid (1983 factory, dub, rock, pop, ambient)".to_string()
+                "open the full 28-preset grid (factory, black-box reference, dub, rock, pop, ambient)"
+                    .to_string()
             });
         }
 
@@ -414,10 +413,7 @@ impl DelaylandConcretistUi {
             "smooth true bypass (5 ms equal-power crossfade)",
             hovered_hint,
         ) {
-            ctx.automate(
-                ctx.params().bypass.id(),
-                if bypass_val { 0.0 } else { 1.0 },
-            );
+            ctx.automate(ctx.params().bypass.id(), if bypass_val { 0.0 } else { 1.0 });
         }
 
         let cookie_center = Pos2::new(bypass_rect.left() - 28.0, cy);
@@ -436,7 +432,11 @@ impl DelaylandConcretistUi {
             light_sym,
             &format!(
                 "switch light mode: papel / cor / noite (current: {})",
-                match self.light { LightMode::Papel => "papel", LightMode::Cor => "cor", LightMode::Noite => "noite" }
+                match self.light {
+                    LightMode::Papel => "papel",
+                    LightMode::Cor => "cor",
+                    LightMode::Noite => "noite",
+                }
             ),
             hovered_hint,
         ) {
@@ -453,7 +453,7 @@ impl DelaylandConcretistUi {
         );
     }
 
-    /// Full-window 24-preset grid overlay (4 columns, grouped by family).
+    /// Full-window 28-preset grid overlay (4 columns, grouped by family).
     fn draw_preset_grid(
         &mut self,
         ui: &mut Ui,
@@ -638,8 +638,7 @@ impl DelaylandConcretistUi {
     ) {
         let upper_h = (rect.height() * 0.44).clamp(185.0, 260.0);
         let upper_rect = Rect::from_min_size(rect.min, Vec2::new(rect.width(), upper_h));
-        let lower_rect =
-            Rect::from_min_max(Pos2::new(rect.left(), upper_rect.bottom()), rect.max);
+        let lower_rect = Rect::from_min_max(Pos2::new(rect.left(), upper_rect.bottom()), rect.max);
 
         // Upper Band: Left Time Readout (36%) | Right Echo Field Stage (64%)
         let readout_w = (upper_rect.width() * 0.36).clamp(300.0, 400.0);
@@ -772,10 +771,7 @@ impl DelaylandConcretistUi {
                 let r = i / cols;
                 let c = i % cols;
                 let cell = Rect::from_min_size(
-                    Pos2::new(
-                        x0 + c as f32 * (cw + gap),
-                        ctrl_top + r as f32 * (ch + gap),
-                    ),
+                    Pos2::new(x0 + c as f32 * (cw + gap), ctrl_top + r as f32 * (ch + gap)),
                     Vec2::new(cw, ch),
                 );
                 let resp = ui.interact(cell, ui.id().with(("sync_div", i)), Sense::click());
@@ -787,11 +783,7 @@ impl DelaylandConcretistUi {
                 } else {
                     scheme.baixo
                 };
-                let fg = if selected {
-                    scheme.fundo
-                } else {
-                    scheme.sobre
-                };
+                let fg = if selected { scheme.fundo } else { scheme.sobre };
                 p.rect_filled(cell, CornerRadius::ZERO, bg);
                 p.text(
                     cell.center(),
@@ -1341,13 +1333,7 @@ impl DelaylandConcretistUi {
     }
 
     /// Fixed footer explanation line (never floating tooltips).
-    fn draw_footer(
-        &self,
-        ui: &mut Ui,
-        rect: Rect,
-        scheme: &Scheme,
-        hovered_hint: Option<&str>,
-    ) {
+    fn draw_footer(&self, ui: &mut Ui, rect: Rect, scheme: &Scheme, hovered_hint: Option<&str>) {
         let p = ui.painter();
         p.rect_filled(rect, CornerRadius::ZERO, scheme.fundo);
         p.line_segment(

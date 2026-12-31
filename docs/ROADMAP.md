@@ -1,6 +1,6 @@
 # Delayland — Exactness Map & Implementation Roadmap
 
-- **Last Updated:** 2026-12-30
+- **Last Updated:** 2026-12-31
 - **Standards:** `jardimsonoro` + `arqueologia-de-audio`
 - **Core Reference:** `docs/CIRCUIT.md`
 
@@ -68,3 +68,17 @@ Per `jardimsonoro/references/plugins.md` and `arqueologia-de-audio/SKILL.md`:
    - `truce` + `truce-egui` (CLAP/VST3/AU + standalone), `raw-window-metal` patch, unique `JdSn` FourCC registered in `codigos.tsv`, `confere-nomes.py` clean.
    - Responsive GUI (`responsive-gui.md`) with 3 color themes, discrete branding (no trademark/original hardware names in public README/GUI).
    - Full `quality-gates.md` suite: `--features rt-paranoid` allocation tests, ARM emulation, offline render + spectral/IR comparison against `impulse_response/*.wav`, CPU benchmark (`performance.md`), `auval -strict`, `pluginval 10`.
+
+## 5. Black-Box Proxy Baseline (`[black-box]`, 2026-12-31)
+
+The installed NA Delay3000 VST3 (v1.2.9) is a proxy, not physical hardware. Its local XML presets were reduced to four Vintage, Pattern-Off, mono, unsynced one-tap states. Grit, Smear, High Pass, Modulation, Ducking, Hold, and stereo offset were neutralized. The measurement harness is `tools/compare_reference_proxy.py`; it uses Pedalboard, warms the processor with 2 seconds of silence, then captures a -20 dBFS impulse and 100 ms / 1 kHz bursts at -30, -18, and -6 dBFS at 48 kHz. Parameter values are read back after setting; `Slapback Delay 02` stores 107 ms but the VST3 accepts 108 ms.
+
+| Test | Proxy result | Delayland result | Interpretation |
+|---|---:|---:|---|
+| First repeat, 97 / 108 / 283 / 500 ms | 97.146 / 108.146 / 283.125 / 500.146 ms | 97.500 / 108.500 / 283.479 / 500.479 ms | Peak offsets differ by about 0.35 ms; the proxy's dark impulse response also shifts the peak, so do not retune the display value from this metric alone. |
+| 1 kHz, Mix 50% decomposition at 97 / 283 / 500 ms | dry = 0.750, wet = 0.750; wet-only gain = 0.3952 relative to dry | `INPUT ATT -2.5 dB` and `DELAY OUT 32` | The translated presets use these existing hardware controls to match the proxy's mix balance. Regression residual was `1.3e-9` on the fitted samples. |
+| Wet impulse, relative to 1 kHz | -8.18 dB @ 5 kHz; -24.64 dB @ 8 kHz; -67.78 dB @ 16 kHz | -0.80 dB @ 5 kHz; -0.96 dB @ 8 kHz; -3.58 dB @ 16 kHz | Large tonal mismatch. The proxy Vintage voice is not an interchangeable measurement of the SDE's documented / captured x1 bandwidth. |
+| Feedback at 283 ms, setting 48 | loop ratio 0.485; repeat period 453.646 ms (`1.604 × TIME`) | loop ratio 0.420; repeat period 283.042 ms | The proxy recurrence is structurally different from the SDE's single-delay feedback path. Do not bend the white-box loop to this result without an explicit decision. |
+| Mixed 1 kHz bursts, -30 / -18 / -6 dBFS | Proxy used as the level baseline | -0.17 / -0.14 / +0.16 dB relative to proxy after the `INPUT ATT -2.5 dB` mapping | The selected mix states now align closely across the tested levels. |
+
+These are `[black-box]` observations of the proxy in the selected control state, not `[MEASURED]` SDE hardware data. The local plugin manual describes Vintage as a separate voice and the overall product as a multi-delay processor; the current evidence does not justify changing the SDE's feedback topology or LC response to match it. Physical SDE recordings remain necessary to decide whether those differences are proxy artifacts or missing hardware behavior.

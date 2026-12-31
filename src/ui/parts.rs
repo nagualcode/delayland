@@ -239,7 +239,11 @@ pub fn capsule_toggle(
         rect.center(),
         Align2::CENTER_CENTER,
         label,
-        if active { font_bold(13.5) } else { font_reg(13.5) },
+        if active {
+            font_bold(13.5)
+        } else {
+            font_reg(13.5)
+        },
         fg,
     );
     resp.clicked()
@@ -347,7 +351,11 @@ pub fn choice_row(
             r.center(),
             Align2::CENTER_CENTER,
             lbl,
-            if is_sel { font_bold(13.0) } else { font_reg(13.0) },
+            if is_sel {
+                font_bold(13.0)
+            } else {
+                font_reg(13.0)
+            },
             fg,
         );
         if resp.clicked() {
@@ -413,7 +421,11 @@ pub fn rail_slider(
     if resp.hovered() {
         let scroll = ui.input(|i| i.smooth_scroll_delta.y);
         if scroll.abs() > 0.1 {
-            let step = if ui.input(|i| i.modifiers.shift) { 0.003 } else { 0.015 };
+            let step = if ui.input(|i| i.modifiers.shift) {
+                0.003
+            } else {
+                0.015
+            };
             let next = (norm + f64::from(scroll.signum()) * step).clamp(0.0, 1.0);
             ctx.automate(param_id, next);
         }
@@ -481,7 +493,10 @@ pub fn stage_ruler_h(
     let label_w = 82.0;
     let track = Rect::from_min_max(
         Pos2::new(rect.left() + 10.0, rect.top()),
-        Pos2::new((rect.right() - label_w).max(rect.left() + 60.0), rect.bottom()),
+        Pos2::new(
+            (rect.right() - label_w).max(rect.left() + 60.0),
+            rect.bottom(),
+        ),
     );
     let resp = ui.allocate_rect(track.expand(4.0), Sense::click_and_drag());
     if resp.hovered() || resp.dragged() {
@@ -628,7 +643,11 @@ pub fn tab_strip(
             Pos2::new(r.left() + 2.0, r.center().y - 2.0),
             Align2::LEFT_CENTER,
             label,
-            if is_on { font_bold(14.5) } else { font_reg(14.5) },
+            if is_on {
+                font_bold(14.5)
+            } else {
+                font_reg(14.5)
+            },
             if is_on { scheme.sobre } else { scheme.fraco },
         );
         if is_on {
@@ -654,6 +673,7 @@ pub fn draw_preset_sign(p: &egui::Painter, rect: Rect, cat: PresetCategory, vari
     let paper = rgb(INK_PAPEL);
     let accent = match cat {
         PresetCategory::Factory1983 => rgb(INK_LARANJA),
+        PresetCategory::BlackBoxReference => rgb(INK_CEU),
         PresetCategory::DubAriwa => rgb(INK_VERMELHO),
         PresetCategory::RockGuitar => rgb(INK_VIOLETA),
         PresetCategory::PopStudio => rgb(INK_AZUL),
@@ -688,18 +708,56 @@ pub fn draw_preset_sign(p: &egui::Painter, rect: Rect, cat: PresetCategory, vari
         (PresetCategory::Factory1983, _) => {
             // Split wedge (flanging/slap)
             p.add(Shape::convex_polygon(
-                vec![rect.left_bottom(), rect.right_bottom(), Pos2::new(c.x, rect.top() + 2.0)],
+                vec![
+                    rect.left_bottom(),
+                    rect.right_bottom(),
+                    Pos2::new(c.x, rect.top() + 2.0),
+                ],
                 ink,
                 Stroke::NONE,
             ));
             p.circle_filled(Pos2::new(c.x, c.y + 3.0), s * 0.13, accent);
+        }
+        (PresetCategory::BlackBoxReference, 0) => {
+            p.circle_stroke(c, s * 0.32, Stroke::new(2.0_f32, accent));
+            p.circle_filled(c, s * 0.12, ink);
+        }
+        (PresetCategory::BlackBoxReference, 1) => {
+            p.line_segment(
+                [
+                    Pos2::new(rect.left() + 3.0, c.y),
+                    Pos2::new(rect.right() - 3.0, c.y),
+                ],
+                Stroke::new(2.0_f32, accent),
+            );
+            p.circle_filled(Pos2::new(c.x, c.y), s * 0.18, ink);
+        }
+        (PresetCategory::BlackBoxReference, 2) => {
+            for k in 0..3 {
+                let x = rect.left() + 3.0 + k as f32 * (s * 0.29);
+                p.rect_filled(
+                    Rect::from_min_max(
+                        Pos2::new(x, rect.top() + 4.0),
+                        Pos2::new(x + s * 0.18, rect.bottom() - 4.0),
+                    ),
+                    CornerRadius::ZERO,
+                    if k == 1 { accent } else { ink },
+                );
+            }
+        }
+        (PresetCategory::BlackBoxReference, _) => {
+            p.rect_filled(rect.shrink(3.0), CornerRadius::ZERO, ink);
+            p.circle_filled(c, s * 0.2, accent);
         }
         (PresetCategory::DubAriwa, 0 | 2) => {
             // Progressive scaled echo bars (`faixa.progressiva`)
             for k in 0..3 {
                 let x = rect.left() + 3.0 + k as f32 * (s * 0.28);
                 let h = s * (0.76 - 0.18 * k as f32);
-                let r = Rect::from_min_size(Pos2::new(x, rect.bottom() - h - 2.0), Vec2::new(s * 0.20, h));
+                let r = Rect::from_min_size(
+                    Pos2::new(x, rect.bottom() - h - 2.0),
+                    Vec2::new(s * 0.20, h),
+                );
                 p.rect_filled(r, CornerRadius::ZERO, if k == 0 { ink } else { paper });
             }
         }
@@ -711,13 +769,25 @@ pub fn draw_preset_sign(p: &egui::Painter, rect: Rect, cat: PresetCategory, vari
         (PresetCategory::RockGuitar, 0 | 2) => {
             // Dual offset squares (EVH / Dual WDW)
             let q = s * 0.48;
-            p.rect_filled(Rect::from_min_size(rect.min + Vec2::splat(2.0), Vec2::splat(q)), CornerRadius::ZERO, ink);
-            p.rect_filled(Rect::from_min_size(rect.max - Vec2::splat(q + 2.0), Vec2::splat(q)), CornerRadius::ZERO, accent);
+            p.rect_filled(
+                Rect::from_min_size(rect.min + Vec2::splat(2.0), Vec2::splat(q)),
+                CornerRadius::ZERO,
+                ink,
+            );
+            p.rect_filled(
+                Rect::from_min_size(rect.max - Vec2::splat(q + 2.0), Vec2::splat(q)),
+                CornerRadius::ZERO,
+                accent,
+            );
         }
         (PresetCategory::RockGuitar, _) => {
             // Dotted-eighth chevron / triangle
             p.add(Shape::convex_polygon(
-                vec![rect.left_top() + Vec2::new(2.0, 2.0), Pos2::new(rect.right() - 2.0, c.y), rect.left_bottom() + Vec2::new(2.0, -2.0)],
+                vec![
+                    rect.left_top() + Vec2::new(2.0, 2.0),
+                    Pos2::new(rect.right() - 2.0, c.y),
+                    rect.left_bottom() + Vec2::new(2.0, -2.0),
+                ],
                 ink,
                 Stroke::NONE,
             ));
@@ -726,7 +796,14 @@ pub fn draw_preset_sign(p: &egui::Painter, rect: Rect, cat: PresetCategory, vari
         (PresetCategory::PopStudio, _) => {
             // Mirrored semicircles (studio stereo)
             p.circle_filled(c, s * 0.36, accent);
-            p.rect_filled(Rect::from_min_max(Pos2::new(c.x, rect.top() + 2.0), rect.max - Vec2::splat(2.0)), CornerRadius::ZERO, paper);
+            p.rect_filled(
+                Rect::from_min_max(
+                    Pos2::new(c.x, rect.top() + 2.0),
+                    rect.max - Vec2::splat(2.0),
+                ),
+                CornerRadius::ZERO,
+                paper,
+            );
             p.circle_filled(Pos2::new(c.x + 2.0, c.y), s * 0.16, ink);
         }
         (PresetCategory::AmbientRack, _) => {
@@ -774,8 +851,15 @@ fn handle_continuous_gesture(
     if resp.hovered() {
         let scroll = ui.input(|i| i.smooth_scroll_delta.y);
         if scroll.abs() > 0.1 {
-            let step = if ui.input(|i| i.modifiers.shift) { 0.003 } else { 0.018 };
-            ctx.automate(param_id, (norm + f64::from(scroll.signum()) * step).clamp(0.0, 1.0));
+            let step = if ui.input(|i| i.modifiers.shift) {
+                0.003
+            } else {
+                0.018
+            };
+            ctx.automate(
+                param_id,
+                (norm + f64::from(scroll.signum()) * step).clamp(0.0, 1.0),
+            );
         }
     }
 }

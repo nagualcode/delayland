@@ -15,7 +15,9 @@ use truce_core::rt;
 use truce_test::{InputSource, assertions, driver};
 
 use crate::Plugin;
-use crate::dsp::channel::{ChannelParams, Sde3000Channel, delay_out_panel_to_gain, feedback_panel_to_gain};
+use crate::dsp::channel::{
+    ChannelParams, Sde3000Channel, delay_out_panel_to_gain, feedback_panel_to_gain,
+};
 use crate::dsp::emphasis::EmphasisAndFilter;
 use crate::dsp::oversample::{Downsampler2x, Upsampler2x};
 use crate::dsp::vco_lfo::{NOMINAL_FS_X1, VcoLfo};
@@ -184,7 +186,8 @@ fn process_is_allocation_free() {
 
             let ins = [&in_l[..], &in_r[..]];
             let mut outs = [&mut out_l[..], &mut out_r[..]];
-            let mut buf = truce_core::buffer::AudioBuffer::from_slices_checked(&ins, &mut outs, 256);
+            let mut buf =
+                truce_core::buffer::AudioBuffer::from_slices_checked(&ins, &mut outs, 256);
             let mut ctx = ProcessContext::new(&transport, 48_000.0, 256, &mut out_events);
             let _ = plugin.process(&mut buf, &empty_events, &mut ctx);
         }
@@ -335,7 +338,10 @@ fn switch_toggles_never_cost_the_sound() {
         }
     }
 
-    assert!(max_peak < 6.0, "switch toggle caused spike: peak={max_peak}");
+    assert!(
+        max_peak < 6.0,
+        "switch toggle caused spike: peak={max_peak}"
+    );
     assert!(
         window_energy > 100.0,
         "switch toggles silenced audio: energy={window_energy}"
@@ -370,8 +376,12 @@ fn extreme_settings_stay_finite_and_bounded() {
         let mut peak = 0.0f32;
         for i in 0..frames {
             let s = (core::f64::consts::TAU * 1000.0 * (i as f64) / sr).sin() as f32 * 0.9;
-            let (l, r) = dsp.process_frame(s, s, &p, StereoMode::DualStereoInvCv, 50.0, false, true);
-            assert!(l.is_finite() && r.is_finite(), "non-finite at sr={sr}, i={i}");
+            let (l, r) =
+                dsp.process_frame(s, s, &p, StereoMode::DualStereoInvCv, 50.0, false, true);
+            assert!(
+                l.is_finite() && r.is_finite(),
+                "non-finite at sr={sr}, i={i}"
+            );
             peak = peak.max(l.abs()).max(r.abs());
         }
         assert!(
@@ -385,7 +395,7 @@ fn extreme_settings_stay_finite_and_bounded() {
 fn every_preset_parses_sounds_and_stays_bounded() {
     use crate::factory::FACTORY_PRESETS;
 
-    // 1. Verify all 24 built-in curated presets (A-1..B-4 + Dub/Ariwa + Rock + Pop + Ambient)
+    // 1. Verify all 28 built-in presets (hardware slots, proxy translations, and studio presets)
     for mem in &FACTORY_PRESETS {
         let params = DelaylandParams::default();
         apply_memory_direct(&params, mem);
@@ -428,7 +438,11 @@ fn every_preset_parses_sounds_and_stays_bounded() {
             }
         }
     }
-    assert!(files.len() >= 24, "expected >= 24 preset files, found {}", files.len());
+    assert!(
+        files.len() >= 28,
+        "expected >= 28 preset files, found {}",
+        files.len()
+    );
 
     let valid_fields = [
         "delay_time_ms",
@@ -454,7 +468,10 @@ fn every_preset_parses_sounds_and_stays_bounded() {
 
     for path in files {
         let fname = path.file_name().unwrap().to_str().unwrap();
-        assert!(fname.is_ascii(), "preset filename must be pure ASCII: {fname}");
+        assert!(
+            fname.is_ascii(),
+            "preset filename must be pure ASCII: {fname}"
+        );
         let body = fs::read_to_string(&path).expect("read preset");
         assert!(body.contains("uuid = "), "{fname} missing uuid");
         assert!(body.contains("[params]"), "{fname} missing [params]");
@@ -526,6 +543,40 @@ fn every_preset_parses_sounds_and_stays_bounded() {
 }
 
 #[test]
+fn black_box_presets_only_enable_sde_compatible_controls() {
+    use crate::factory::{FACTORY_PRESETS, PresetCategory};
+
+    let proxy: Vec<_> = FACTORY_PRESETS
+        .iter()
+        .filter(|mem| mem.category == PresetCategory::BlackBoxReference)
+        .collect();
+    assert_eq!(proxy.len(), 4);
+
+    let expected = [
+        ("REF-1", 500.0, 45),
+        ("REF-2", 283.0, 48),
+        ("REF-3", 97.0, 0),
+        ("REF-4", 108.0, 0),
+    ];
+    for (mem, (slot, time_ms, feedback)) in proxy.iter().zip(expected) {
+        assert_eq!(mem.slot, slot);
+        assert_eq!(mem.delay_time_ms, time_ms);
+        assert_eq!(mem.feedback, feedback);
+        assert_eq!(mem.delay_out, 32);
+        assert_eq!(mem.input_att_db, -2.5);
+        assert!(!mem.tempo_sync);
+        assert!(!mem.filter);
+        assert!(!mem.time_x2);
+        assert!(!mem.delay_phase);
+        assert!(!mem.mod_on);
+        assert!(!mem.feedback_phase);
+        assert!(!mem.hold);
+        assert_eq!(mem.time_expand, 1.0);
+        assert_eq!(mem.stereo_offset_ms, 0.0);
+    }
+}
+
+#[test]
 fn sleeps_when_silent_and_wakes_on_input() {
     let mut dsp = DelaylandDsp::new(48_000.0);
     let p = ChannelParams {
@@ -552,7 +603,10 @@ fn sleeps_when_silent_and_wakes_on_input() {
     for _ in 0..48_000 {
         let _ = dsp.process_frame(0.0, 0.0, &p, StereoMode::DelayOnly, 0.0, false, true);
     }
-    assert!(dsp.is_sleeping(), "expected idle sleep after 1 s of silence");
+    assert!(
+        dsp.is_sleeping(),
+        "expected idle sleep after 1 s of silence"
+    );
 
     // Feed a short pulse -> must wake immediately and produce delayed output at ~40 ms!
     let mut delayed_peak = 0.0f32;
@@ -586,7 +640,10 @@ fn daw_tempo_sync_locks_to_host_bpm_and_divisions() {
 
     // 1/8 dotted at 120 BPM = 0.75 * 500 ms = 375.0 ms
     let ms_120 = params.effective_delay_ms_with_bpm(120.0);
-    assert!((ms_120 - 375.0).abs() < 0.01, "expected 375 ms, got {ms_120}");
+    assert!(
+        (ms_120 - 375.0).abs() < 0.01,
+        "expected 375 ms, got {ms_120}"
+    );
 
     // Engaging TIME x2 + VR8 x1.25 must preserve exact 375.0 ms heard echo!
     params.time_x2.set_value(true);
@@ -930,9 +987,9 @@ fn render_ui_screenshot() {
     };
 
     let cases = [
-        ("dub_ariwa", 8usize, LightMode::Papel, false),   // Ariwa Mad Professor (SDE-3000 main, Papel, SYNC 1/8D)
-        ("rock_evh", 13usize, LightMode::Noite, false),   // EVH 5150 WDW (SDE-3000 main, Noite, Dual INV CV)
-        ("preset_grid", 8usize, LightMode::Cor, true),    // On-demand 24-preset grid (Cor light)
+        ("dub_ariwa", 8usize, LightMode::Papel, false), // Ariwa Mad Professor (SDE-3000 main, Papel, SYNC 1/8D)
+        ("rock_evh", 13usize, LightMode::Noite, false), // EVH 5150 WDW (SDE-3000 main, Noite, Dual INV CV)
+        ("preset_grid", 8usize, LightMode::Cor, true),  // On-demand 24-preset grid (Cor light)
     ];
 
     for (tag, idx, light, grid_open) in cases {

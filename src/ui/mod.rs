@@ -5,7 +5,7 @@
 //!   against the physical unit.
 //! - **`concretist`** (preserved intact alongside `look`, `parts`, and `figure`):
 //!   Authorial Jardim Sonoro Concretism Design UI with 3 lights, Echo Field,
-//!   and on-demand 24-preset grid — ready to re-enable whenever desired.
+//!   and on-demand 28-preset grid — ready to re-enable whenever desired.
 
 pub mod concretist;
 pub mod figure;

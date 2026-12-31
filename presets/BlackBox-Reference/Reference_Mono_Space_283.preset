@@ -1,0 +1,27 @@
+name = "Mono Space 283 Proxy"
+uuid = "0b5639f0-36df-4e29-9c95-a2ed10a0d21a"
+category = "Black-box Reference"
+author = "Delayland black-box transfer"
+comment = "NA Delay3000 Mono Space Echo: 283 ms, feedback 48. Mix 50 mapped to -2.5 dB input and OUT 32 at 1 kHz; added effects disabled."
+default = false
+
+[params]
+delay_time_ms = 283.0
+tempo_sync = false
+sync_division = 5
+feedback = 48
+delay_out = 32
+mod_rate = 0
+mod_depth = 0
+input_att_db = -2.5
+filter = false
+time_x2 = false
+delay_phase = false
+mod_on = false
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

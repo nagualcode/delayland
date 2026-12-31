@@ -1,0 +1,27 @@
+name = "Slapback 108 Proxy"
+uuid = "2ead80b1-9608-4f4a-8daf-0aec6cbe1802"
+category = "Black-box Reference"
+author = "Delayland black-box transfer"
+comment = "NA Delay3000 Slapback Delay 02: 107 ms stored, 108 ms accepted. Mix 50 mapped to -2.5 dB input and OUT 32 at 1 kHz; added effects disabled."
+default = false
+
+[params]
+delay_time_ms = 108.0
+tempo_sync = false
+sync_division = 5
+feedback = 0
+delay_out = 32
+mod_rate = 0
+mod_depth = 0
+input_att_db = -2.5
+filter = false
+time_x2 = false
+delay_phase = false
+mod_on = false
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

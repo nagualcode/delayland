@@ -1,4 +1,4 @@
-//! Curated preset library for Delayland (24 presets across 5 families):
+//! Curated preset library for Delayland (28 presets across 6 families):
 //!
 //! 1. **1983 factory** — All 8 authentic Roland SDE-3000 factory memories (`A-1`..`B-4`)
 //!    transcribed verbatim from the 1983 Owner's Manual (`[MAN]`).
@@ -8,6 +8,7 @@
 //! 4. **pop & studio** — 1980s vocal micro-shift, Tokyo synth brass, ballad quarter-note vox,
 //!    1984 gated-snare slap.
 //! 5. **ambient & rack** — Stereo seesaw `INV CV` chorus and infinite `HOLD` pitch-shift freeze.
+//! 6. **black-box reference** — Four one-tap vintage settings translated from the local proxy.
 
 use truce::prelude::*;
 use truce_core::editor::PluginContext;
@@ -19,6 +20,7 @@ use crate::params::{DelaylandParams, OutputRouting, SyncDivision, UnigainLevel};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PresetCategory {
     Factory1983,
+    BlackBoxReference,
     DubAriwa,
     RockGuitar,
     PopStudio,
@@ -26,8 +28,9 @@ pub enum PresetCategory {
 }
 
 impl PresetCategory {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Factory1983,
+        Self::BlackBoxReference,
         Self::DubAriwa,
         Self::RockGuitar,
         Self::PopStudio,
@@ -39,6 +42,7 @@ impl PresetCategory {
     pub const fn label(self) -> &'static str {
         match self {
             Self::Factory1983 => "1983 factory",
+            Self::BlackBoxReference => "black-box reference",
             Self::DubAriwa => "dub & ariwa",
             Self::RockGuitar => "rock & guitar",
             Self::PopStudio => "pop & studio",
@@ -51,6 +55,7 @@ impl PresetCategory {
     pub const fn dir_name(self) -> &'static str {
         match self {
             Self::Factory1983 => "Factory-1983",
+            Self::BlackBoxReference => "BlackBox-Reference",
             Self::DubAriwa => "Dub-Ariwa",
             Self::RockGuitar => "Rock-Guitar",
             Self::PopStudio => "Pop-Studio",
@@ -65,6 +70,7 @@ impl PresetCategory {
         match self {
             // Papel stage, Laranja (Roland warmth) panel neighbor
             Self::Factory1983 => (0xEDE5D2, 0xD9742B),
+            Self::BlackBoxReference => (0xEDE5D2, 0x1F4C96),
             // Laranja stage (Ariwa/Dub heat), Azul panel neighbor
             Self::DubAriwa => (0xD9742B, 0x1F4C96),
             // Amarelo stage (Arena/Rock light), Violeta panel neighbor
@@ -105,9 +111,9 @@ pub struct FactoryMemory {
     pub stereo_offset_ms: f64,
 }
 
-/// All 24 curated factory & classic presets (indices `0..8` are the exact 1983
+/// All 28 curated factory & classic presets (indices `0..8` are the 1983
 /// Roland SDE-3000 factory memories `A-1` through `B-4`).
-pub const FACTORY_PRESETS: [FactoryMemory; 24] = [
+pub const FACTORY_PRESETS: [FactoryMemory; 28] = [
     // =========================================================================
     // 1. 1983 FACTORY (Exact 8 Roland SDE-3000 Owner's Manual Memories A-1..B-4)
     // =========================================================================
@@ -311,7 +317,109 @@ pub const FACTORY_PRESETS: [FactoryMemory; 24] = [
         output_mode: OutputRouting::Mixed,
         stereo_offset_ms: 0.0,
     },
-
+    // =========================================================================
+    // BLACK-BOX REFERENCE (SDE-compatible controls only; added effects neutral)
+    // =========================================================================
+    FactoryMemory {
+        slot: "REF-1",
+        category: PresetCategory::BlackBoxReference,
+        name: "vintage mono",
+        subtitle: "500 ms, FB 45. Proxy Mix 50 mapped to OUT 32; added effects omitted.",
+        file_stem: "Reference_Vintage_Mono",
+        delay_time_ms: 500.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Quarter,
+        feedback: 45,
+        delay_out: 32,
+        mod_rate: 0,
+        mod_depth: 0,
+        input_att_db: -2.5,
+        filter: false,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: false,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "REF-2",
+        category: PresetCategory::BlackBoxReference,
+        name: "mono space 283",
+        subtitle: "283 ms, FB 48. Proxy HPF omitted; Mix 50 mapped to OUT 32.",
+        file_stem: "Reference_Mono_Space_283",
+        delay_time_ms: 283.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Quarter,
+        feedback: 48,
+        delay_out: 32,
+        mod_rate: 0,
+        mod_depth: 0,
+        input_att_db: -2.5,
+        filter: false,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: false,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "REF-3",
+        category: PresetCategory::BlackBoxReference,
+        name: "slapback 97",
+        subtitle: "97 ms, FB 0. Proxy HPF omitted; Mix 50 mapped to OUT 32.",
+        file_stem: "Reference_Slapback_97",
+        delay_time_ms: 97.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Quarter,
+        feedback: 0,
+        delay_out: 32,
+        mod_rate: 0,
+        mod_depth: 0,
+        input_att_db: -2.5,
+        filter: false,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: false,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "REF-4",
+        category: PresetCategory::BlackBoxReference,
+        name: "slapback 108",
+        subtitle: "Proxy reads 107 ms as 108 ms; FB 0, Mix 50 mapped to OUT 32.",
+        file_stem: "Reference_Slapback_108",
+        delay_time_ms: 108.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Quarter,
+        feedback: 0,
+        delay_out: 32,
+        mod_rate: 0,
+        mod_depth: 0,
+        input_att_db: -2.5,
+        filter: false,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: false,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
     // =========================================================================
     // 2. DUB & ARIWA (Mad Professor / Ariwa Studio, King Tubby, UK Steppers)
     // =========================================================================
@@ -440,7 +548,6 @@ pub const FACTORY_PRESETS: [FactoryMemory; 24] = [
         output_mode: OutputRouting::DualStereoInvCv,
         stereo_offset_ms: 34.0,
     },
-
     // =========================================================================
     // 3. ROCK & GUITAR (EVH 5150 WDW, U2/Edge, Steve Vai, Arena, Shoegaze)
     // =========================================================================
@@ -569,7 +676,6 @@ pub const FACTORY_PRESETS: [FactoryMemory; 24] = [
         output_mode: OutputRouting::DualStereoInvCv,
         stereo_offset_ms: 42.0,
     },
-
     // =========================================================================
     // 4. POP & STUDIO (1980s Vocal Micro-Shift, Tokyo Brass, Ballad, Snare)
     // =========================================================================
@@ -673,7 +779,6 @@ pub const FACTORY_PRESETS: [FactoryMemory; 24] = [
         output_mode: OutputRouting::Mixed,
         stereo_offset_ms: 0.0,
     },
-
     // =========================================================================
     // 5. AMBIENT & RACK (Seesaw INV CV Chorus, VR8 Pitch-Shift Hold)
     // =========================================================================
