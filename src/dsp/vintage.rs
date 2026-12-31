@@ -9,6 +9,8 @@ use super::{
 pub(super) struct Vintage {
     line: Vec<f64>,
     write: usize,
+    pre: &'static [f64],
+    input: Vec<f64>,
     history: Vec<f64>,
     taps: &'static [f64],
     pole: f64,
@@ -19,16 +21,18 @@ pub(super) struct Vintage {
 impl Vintage {
     pub fn reset(&mut self, rate: f64) {
         self.rate = rate;
-        self.taps = match rate as u32 {
-            44100 => &FIR_44100,
-            48000 => &FIR_48000,
-            88200 => &FIR_88200,
-            96000 => &FIR_96000,
-            176400 => &FIR_176400,
-            192000 => &FIR_192000,
-            _ => &[],
+        let filters: (&[f64], &[f64]) = match rate as u32 {
+            44100 => (&PRE_44100, &FIR_44100),
+            48000 => (&PRE_48000, &FIR_48000),
+            88200 => (&PRE_88200, &FIR_88200),
+            96000 => (&PRE_96000, &FIR_96000),
+            176400 => (&PRE_176400, &FIR_176400),
+            192000 => (&PRE_192000, &FIR_192000),
+            _ => (&[], &[]),
         };
+        (self.pre, self.taps) = filters;
         self.line.resize((rate * 1.5).ceil() as usize + 16385, 0.);
+        self.input.resize(self.pre.len(), 0.);
         self.history.resize(self.taps.len(), 0.);
         self.pole = (-core::f64::consts::TAU * 10. / rate).exp();
         self.clear();
@@ -36,6 +40,7 @@ impl Vintage {
 
     pub fn clear(&mut self) {
         self.line.fill(0.);
+        self.input.fill(0.);
         self.history.fill(0.);
         self.write = 0;
         self.dc = 0.;
@@ -55,12 +60,17 @@ impl Vintage {
         let delay = ((ms / 1000. * self.rate) as usize).max(1);
         let dry = x * 10f64.powf(p.input_att_db / 20.);
         let sign = if p.feedback_phase_inv { -1. } else { 1. };
+        // [black-box] Small-signal burst ratios at 10, 25, 45, 48, 60 and 80 percent.
         let feedback = self.read(delay + block.min(16384)) * sign * p.feedback / 100.;
         let delayed = self.read(delay);
         self.line[self.write] = (dry + feedback).clamp(-4., 4.);
         self.write = (self.write + 1) % self.line.len();
 
-        // [INFER] Asymmetric static transfer, then a fixed output filter.
+        // [INFER] Wiener-Hammerstein model. Sine rectification identifies the
+        // input filter magnitude. Assign its minimum phase to the input stage.
+        self.input.rotate_right(1);
+        self.input[0] = delayed;
+        let delayed: f64 = self.input.iter().zip(self.pre).map(|(a, b)| a * b).sum();
         let v = delayed.clamp(INPUT[0], INPUT[INPUT.len() - 1]);
         let i = INPUT.partition_point(|&a| a < v).max(1);
         let t = (v - INPUT[i - 1]) / (INPUT[i] - INPUT[i - 1]);

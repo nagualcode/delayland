@@ -62,7 +62,10 @@ def read_preset_state(path, plugin):
         time_value = 500.0  # fresh Vintage Mono instance, empty XML field
     if feedback is None:
         raise ValueError(f"missing feedback in {path}")
-    if any(stored_value(root, k) for k in ("Offset", "Sync", "ModPower", "DuckPower", "FilterPower", "Hold")):
+    if any(
+        stored_value(root, k)
+        for k in ("Offset", "Sync", "ModPower", "DuckPower", "FilterPower", "Hold")
+    ):
         raise ValueError(f"{path.name} uses additional processing")
     plugin.feedback = feedback
 
@@ -100,8 +103,10 @@ def test_signal(kind, level_dbfs, frames, frequency_hz=1_000.0):
     duration = round(0.1 * SAMPLE_RATE)
     positions = np.arange(duration)
     window = 0.5 - 0.5 * np.cos(2.0 * math.pi * positions / duration)
-    burst = amplitude * window * np.sin(
-        2.0 * math.pi * frequency_hz * positions / SAMPLE_RATE
+    burst = (
+        amplitude
+        * window
+        * np.sin(2.0 * math.pi * frequency_hz * positions / SAMPLE_RATE)
     )
     data[:, INPUT_FRAME : INPUT_FRAME + duration] = burst.astype(np.float32)
     return data
@@ -121,7 +126,9 @@ def read_float_wav(path):
 def warm_and_process(plugin, signal, block=BLOCK):
     warmup = np.zeros((2, 2 * SAMPLE_RATE), dtype=np.float32)
     plugin.process(warmup, sample_rate=SAMPLE_RATE, buffer_size=block, reset=True)
-    return plugin.process(signal, sample_rate=SAMPLE_RATE, buffer_size=block, reset=False)
+    return plugin.process(
+        signal, sample_rate=SAMPLE_RATE, buffer_size=block, reset=False
+    )
 
 
 def first_echo(audio, delay_ms):
@@ -230,7 +237,9 @@ def main():
     if not plugin_path.exists():
         parser.error(f"reference plugin not found: {plugin_path}")
     if not renderer.exists():
-        parser.error(f"renderer not found; build it with cargo build --release --bin delayland-render")
+        parser.error(
+            f"renderer not found; build it with cargo build --release --bin delayland-render"
+        )
     output_dir.mkdir(parents=True, exist_ok=True)
 
     frames = round(SECONDS * SAMPLE_RATE)
@@ -249,7 +258,9 @@ def main():
         if slot == "REF-2":
             periods = []
             for block in (128, 512, 8192):
-                probe = warm_and_process(plugin, test_signal("impulse", -20, frames), block)
+                probe = warm_and_process(
+                    plugin, test_signal("impulse", -20, frames), block
+                )
                 peaks = repeat_measurements(probe, time_ms, *first_echo(probe, time_ms))
                 periods.append(peaks[1][0] - peaks[0][0] - block)
             if len(set(periods)) != 1:
@@ -288,7 +299,9 @@ def main():
                     for channel, (a, b) in enumerate(zip(reference, model)):
                         residual = db(np.linalg.norm(b - a) / np.linalg.norm(a))
                         rho = np.corrcoef(a, b)[0, 1]
-                        print(f"  {capture_name} ch{channel} null={residual:.2f} dB rho={rho:.7f}")
+                        print(
+                            f"  {capture_name} ch{channel} null={residual:.2f} dB rho={rho:.7f}"
+                        )
                     if kind == "impulse":
                         print(f"  {mix_mode} impulse:")
                         reference_index = report_impulse("proxy", reference, time_ms)
@@ -300,7 +313,9 @@ def main():
                         print(f"  {mix_mode} {level:g} dBFS burst:")
                         reference_rms = report_burst("proxy", reference, time_ms)
                         model_rms = report_burst("Delayland", model, time_ms)
-                        print(f"  model-proxy first-repeat RMS delta={db(model_rms / reference_rms):+.2f} dB")
+                        print(
+                            f"  model-proxy first-repeat RMS delta={db(model_rms / reference_rms):+.2f} dB"
+                        )
 
             if args.tone_sweep and slot == "REF-2" and mix_mode == "wet":
                 for frequency_hz in TONE_SWEEP_HZ:
@@ -329,9 +344,7 @@ def main():
                     reference_rms = report_burst(
                         "proxy", reference, time_ms, frequency_hz
                     )
-                    model_rms = report_burst(
-                        "Delayland", model, time_ms, frequency_hz
-                    )
+                    model_rms = report_burst("Delayland", model, time_ms, frequency_hz)
                     print(
                         f"  model-proxy first-repeat RMS delta="
                         f"{db(model_rms / reference_rms):+.2f} dB"
