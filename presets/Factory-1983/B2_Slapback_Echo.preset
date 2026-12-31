@@ -1,0 +1,27 @@
+name = "B-2 Slapback"
+uuid = "fbdd4f34-be05-57b0-befe-b3653fdcd250"
+category = "1983 Factory"
+author = "Roland SDE-3000 (1983)"
+comment = "1983 memory. 115 ms filtered slapback echo."
+default = false
+
+[params]
+delay_time_ms = 115.0
+tempo_sync = false
+sync_division = 11
+feedback = 18
+delay_out = 58
+mod_rate = 10
+mod_depth = 10
+input_att_db = 0.0
+filter = true
+time_x2 = false
+delay_phase = false
+mod_on = false
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

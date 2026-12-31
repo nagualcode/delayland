@@ -1,0 +1,17 @@
+[vendor]
+name = "Jardim Sonoro"
+id = "com.jardimsonoro"
+url = "https://github.com/nagualcode/delayland"
+au_manufacturer = "JdSn"
+
+[[plugin]]
+name = "Delayland"
+bundle_id = "delayland"
+crate = "delayland"
+category = "effect"
+description = "Roland SDE-3000 vintage digital delay — white-box circuit reconstruction in tribute to Yoshi Ikegami."
+fourcc = "DlyL"
+au3_subtype = "DlL3"
+au_tag = "Delay"
+vst3_subcategory = "Fx|Delay"
+au3_name = "Delayland (AUv3)"

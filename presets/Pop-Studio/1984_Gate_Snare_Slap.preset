@@ -1,0 +1,27 @@
+name = "1984 Gate Snare"
+uuid = "1dd3dec4-30c9-5754-a526-4ab8abefb9e1"
+category = "Pop & Studio"
+author = "Jardim Sonoro"
+comment = "92 ms unfiltered snare dimension"
+default = false
+
+[params]
+delay_time_ms = 92.0
+tempo_sync = false
+sync_division = 11
+feedback = 12
+delay_out = 60
+mod_rate = 10
+mod_depth = 0
+input_att_db = 1.0
+filter = false
+time_x2 = false
+delay_phase = true
+mod_on = false
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

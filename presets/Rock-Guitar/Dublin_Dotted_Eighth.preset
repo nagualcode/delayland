@@ -1,0 +1,27 @@
+name = "Dublin Dotted Eighth"
+uuid = "4f38b9e1-9ac9-5be8-86c2-27265dfd20f3"
+category = "Rock & Guitar"
+author = "Jardim Sonoro"
+comment = "Synced 1/8 dotted chime with warm 3-JFET rolloff."
+default = false
+
+[params]
+delay_time_ms = 375.0
+tempo_sync = true
+sync_division = 7
+feedback = 46
+delay_out = 58
+mod_rate = 24
+mod_depth = 26
+input_att_db = 0.0
+filter = true
+time_x2 = false
+delay_phase = false
+mod_on = true
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

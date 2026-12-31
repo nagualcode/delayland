@@ -1,0 +1,27 @@
+name = "UK Steppers Offbeat"
+uuid = "6f7862ce-0793-57e8-a6cf-5c36d57101a9"
+category = "Dub & Ariwa"
+author = "Jardim Sonoro"
+comment = "Synced 1/8 INV CV stagger for snare throws."
+default = false
+
+[params]
+delay_time_ms = 250.0
+tempo_sync = true
+sync_division = 8
+feedback = 64
+delay_out = 62
+mod_rate = 22
+mod_depth = 26
+input_att_db = 1.5
+filter = true
+time_x2 = true
+delay_phase = false
+mod_on = true
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 2
+stereo_offset_ms = 34.0
+bypass = false

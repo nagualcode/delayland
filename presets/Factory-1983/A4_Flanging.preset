@@ -1,0 +1,27 @@
+name = "A-4 Flanging"
+uuid = "54a4b463-c585-53c4-98b8-4ceec62133bb"
+category = "1983 Factory"
+author = "Roland SDE-3000 (1983)"
+comment = "1983 memory. 3.2 ms jet sweep"
+default = false
+
+[params]
+delay_time_ms = 3.2
+tempo_sync = false
+sync_division = 13
+feedback = 68
+delay_out = 60
+mod_rate = 18
+mod_depth = 72
+input_att_db = 0.0
+filter = false
+time_x2 = false
+delay_phase = false
+mod_on = true
+feedback_phase = true
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.5
+bypass = false

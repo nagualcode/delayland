@@ -1,0 +1,27 @@
+name = "VR8 Pitch-Shift Hold"
+uuid = "3cfd5cbc-9386-5e54-9245-b88e964a1972"
+category = "Ambient & Rack"
+author = "Jardim Sonoro"
+comment = "Press HOLD to freeze DRAM"
+default = false
+
+[params]
+delay_time_ms = 520.0
+tempo_sync = false
+sync_division = 2
+feedback = 70
+delay_out = 62
+mod_rate = 12
+mod_depth = 22
+input_att_db = 0.0
+filter = true
+time_x2 = true
+delay_phase = false
+mod_on = true
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.18
+output_mode = 2
+stereo_offset_ms = 20.0
+bypass = false

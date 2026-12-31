@@ -1,0 +1,27 @@
+name = "Tokyo Synth Brass"
+uuid = "1991415a-8dc6-5186-a55b-c09b4d806691"
+category = "Pop & Studio"
+author = "Jardim Sonoro"
+comment = "1983 city-pop polysynth widener in 17 kHz mode."
+default = false
+
+[params]
+delay_time_ms = 24.0
+tempo_sync = false
+sync_division = 11
+feedback = 10
+delay_out = 58
+mod_rate = 20
+mod_depth = 46
+input_att_db = 0.0
+filter = false
+time_x2 = false
+delay_phase = false
+mod_on = true
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 2
+stereo_offset_ms = 14.0
+bypass = false
