@@ -324,16 +324,16 @@ pub const FACTORY_PRESETS: [FactoryMemory; 28] = [
         slot: "REF-1",
         category: PresetCategory::BlackBoxReference,
         name: "vintage mono",
-        subtitle: "500 ms, FB 45. Proxy Mix 50 mapped to OUT 32; added effects omitted.",
+        subtitle: "500 ms, FB 45. Proxy Mix 50; added effects omitted.",
         file_stem: "Reference_Vintage_Mono",
         delay_time_ms: 500.0,
         tempo_sync: false,
         sync_division: SyncDivision::Quarter,
         feedback: 45,
-        delay_out: 32,
+        delay_out: 60,
         mod_rate: 0,
         mod_depth: 0,
-        input_att_db: -2.5,
+        input_att_db: 0.0,
         filter: false,
         time_x2: false,
         delay_phase: false,
@@ -348,17 +348,17 @@ pub const FACTORY_PRESETS: [FactoryMemory; 28] = [
     FactoryMemory {
         slot: "REF-2",
         category: PresetCategory::BlackBoxReference,
-        name: "mono space 283",
-        subtitle: "283 ms, FB 48. Proxy HPF omitted; Mix 50 mapped to OUT 32.",
+        name: "mono space echo",
+        subtitle: "283 ms, FB 48. Proxy HPF omitted; Mix 50.",
         file_stem: "Reference_Mono_Space_283",
         delay_time_ms: 283.0,
         tempo_sync: false,
         sync_division: SyncDivision::Quarter,
         feedback: 48,
-        delay_out: 32,
+        delay_out: 60,
         mod_rate: 0,
         mod_depth: 0,
-        input_att_db: -2.5,
+        input_att_db: 0.0,
         filter: false,
         time_x2: false,
         delay_phase: false,
@@ -373,17 +373,17 @@ pub const FACTORY_PRESETS: [FactoryMemory; 28] = [
     FactoryMemory {
         slot: "REF-3",
         category: PresetCategory::BlackBoxReference,
-        name: "slapback 97",
-        subtitle: "97 ms, FB 0. Proxy HPF omitted; Mix 50 mapped to OUT 32.",
+        name: "slapback delay 01",
+        subtitle: "97 ms, FB 0. Proxy HPF omitted; Mix 50.",
         file_stem: "Reference_Slapback_97",
         delay_time_ms: 97.0,
         tempo_sync: false,
         sync_division: SyncDivision::Quarter,
         feedback: 0,
-        delay_out: 32,
+        delay_out: 60,
         mod_rate: 0,
         mod_depth: 0,
-        input_att_db: -2.5,
+        input_att_db: 0.0,
         filter: false,
         time_x2: false,
         delay_phase: false,
@@ -398,17 +398,17 @@ pub const FACTORY_PRESETS: [FactoryMemory; 28] = [
     FactoryMemory {
         slot: "REF-4",
         category: PresetCategory::BlackBoxReference,
-        name: "slapback 108",
-        subtitle: "Proxy reads 107 ms as 108 ms; FB 0, Mix 50 mapped to OUT 32.",
-        file_stem: "Reference_Slapback_108",
-        delay_time_ms: 108.0,
+        name: "slapback delay 02",
+        subtitle: "107 ms, FB 0, Mix 50.",
+        file_stem: "Reference_Slapback_107",
+        delay_time_ms: 107.0,
         tempo_sync: false,
         sync_division: SyncDivision::Quarter,
         feedback: 0,
-        delay_out: 32,
+        delay_out: 60,
         mod_rate: 0,
         mod_depth: 0,
-        input_att_db: -2.5,
+        input_att_db: 0.0,
         filter: false,
         time_x2: false,
         delay_phase: false,
@@ -857,6 +857,14 @@ pub fn recall_memory_in_ui(ctx: &PluginContext<DelaylandParams>, mem: &FactoryMe
         }
     };
 
+    set_norm(
+        p.vintage_reference.id(),
+        if mem.category == PresetCategory::BlackBoxReference {
+            1.0
+        } else {
+            0.0
+        },
+    );
     set_norm(p.delay_time_ms.id(), mem.delay_time_ms);
     set_norm(p.tempo_sync.id(), if mem.tempo_sync { 1.0 } else { 0.0 });
     set_norm(p.sync_division.id(), mem.sync_division.to_index() as f64);
@@ -882,6 +890,8 @@ pub fn recall_memory_in_ui(ctx: &PluginContext<DelaylandParams>, mem: &FactoryMe
 
 /// Apply a preset directly to `DelaylandParams` (for offline CLI render & tests).
 pub fn apply_memory_direct(p: &DelaylandParams, mem: &FactoryMemory) {
+    p.vintage_reference
+        .set_value(mem.category == PresetCategory::BlackBoxReference);
     p.delay_time_ms.set_value(mem.delay_time_ms);
     p.tempo_sync.set_value(mem.tempo_sync);
     p.sync_division.set_value(mem.sync_division);

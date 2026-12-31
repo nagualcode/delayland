@@ -80,6 +80,8 @@ pub struct ChannelParams {
     pub time_expand: f64,
     /// `true` = `Delay Only` (`DELAY OUT` jack), `false` = `Mixed` (`MIX OUT` jack).
     pub delay_only: bool,
+    /// Host block length for one-tap NA comparison, None for Roland.
+    pub reference_block: Option<usize>,
 }
 
 /// Convert front-panel `FEEDBACK` (`0..99`) to loop gain (`80` = exact `1.000`).
@@ -127,6 +129,8 @@ pub struct Sde3000Channel {
     direct_align_buf: [f64; 32],
     direct_align_pos: usize,
 
+    vintage: super::vintage::Vintage,
+    reference_active: bool,
     headamp: HeadAmp,
     emph_filter: EmphasisAndFilter,
     lpf1: Lpf1Block,
@@ -208,6 +212,8 @@ impl Sde3000Channel {
             downsampler: Downsampler2x::new(),
             direct_align_buf: [0.0; 32],
             direct_align_pos: 0,
+            vintage: Default::default(),
+            reference_active: false,
             headamp: HeadAmp::default(),
             emph_filter: EmphasisAndFilter::default(),
             lpf1: Lpf1Block::default(),
@@ -279,6 +285,7 @@ impl Sde3000Channel {
         self.direct_align_buf = [0.0; 32];
         self.direct_align_pos = 0;
 
+        self.vintage.reset(self.host_sr);
         self.headamp.reset(self.internal_sr);
         self.emph_filter.reset(self.internal_sr, false);
         self.lpf1.reset(self.internal_sr);
@@ -297,6 +304,7 @@ impl Sde3000Channel {
     /// Real-time-safe memory flush (`All Sound Off` CC 120 or preset clear).
     /// Zero allocations — overwrites preallocated DRAM and zeroes all filter states.
     pub fn clear_audio_memory(&mut self) {
+        self.vintage.clear();
         self.dram.fill(DramWord::default());
         if !self.dram_float.is_empty() {
             self.dram_float.fill(0.0);
@@ -374,6 +382,24 @@ impl Sde3000Channel {
     #[inline]
     pub fn process_sample(&mut self, input: f64, p: &ChannelParams) -> f64 {
         let x = sanitize_f64(input);
+        let block = p.reference_block.filter(|_| {
+            self.vintage.supported()
+                && !p.mod_on
+                && !p.hold
+                && !p.time_x2
+                && !p.filter_on
+                && !p.unigain_minus20
+                && (p.time_expand - 1.).abs() < 1e-5
+        });
+        if self.reference_active != block.is_some() {
+            self.clear_audio_memory();
+            self.snap_controls(p);
+            self.reference_active = block.is_some();
+        }
+        if let Some(size) = block {
+            self.last_input_peak = x.abs().max(self.last_input_peak * 0.9994);
+            return sanitize_f64(self.vintage.process(x, p, size));
+        }
 
         // Idle sleep check (`performance.md` #10):
         // Never sleep if HOLD is active, FEEDBACK is near/above unity (self-oscillation),
@@ -428,7 +454,8 @@ impl Sde3000Channel {
 
         // Track tail energy & transition into idle sleep after 0.5 s + full delay time of silence
         let out_clean = sanitize_f64(out);
-        self.tail_energy = 0.999 * self.tail_energy + 0.001 * (out_clean.abs() + self.fb_state.abs());
+        self.tail_energy =
+            0.999 * self.tail_energy + 0.001 * (out_clean.abs() + self.fb_state.abs());
         if can_sleep && x.abs() <= 1.0e-6 && self.tail_energy < 1.0e-6 {
             self.silent_frames = self.silent_frames.saturating_add(1);
             // Wait at least 0.5 s + current effective delay length before sleeping so
@@ -509,9 +536,7 @@ impl Sde3000Channel {
         self.out_gain_smooth += self.gain_alpha * (self.cached_out_gain - self.out_gain_smooth);
 
         // 2. UNIGAIN + INPUT ATT + Head Amp (TR120 2SC1583F)
-        let (head_out, meter_sig) =
-            self.headamp
-                .process(x, p.input_att_db, p.unigain_minus20);
+        let (head_out, meter_sig) = self.headamp.process(x, p.input_att_db, p.unigain_minus20);
         let m_abs = meter_sig.abs();
         if m_abs > self.last_input_peak {
             self.last_input_peak = m_abs;
@@ -607,9 +632,11 @@ impl Sde3000Channel {
             // HOLD inhibits DRAM writes while VCO continues clocking the frozen segment!
             // Modulating VCO or rear VR8 pitch-shifts the frozen loop verbatim!
             let loop_len = self.hold_loop_len.max(1);
-            let read_idx =
-                self.write_ptr.wrapping_sub(loop_len).wrapping_add(self.hold_read_offset)
-                    & DRAM_MASK;
+            let read_idx = self
+                .write_ptr
+                .wrapping_sub(loop_len)
+                .wrapping_add(self.hold_read_offset)
+                & DRAM_MASK;
             self.hold_read_offset += 1;
             if self.hold_read_offset >= loop_len {
                 self.hold_read_offset = 0;
@@ -657,6 +684,10 @@ impl Sde3000Channel {
     /// Expose nominal VCO clock rate (`43,545.5 Hz` or `21,772.8 Hz`) for diagnostics.
     #[must_use]
     pub const fn nominal_vco_rate(time_x2: bool) -> f64 {
-        if time_x2 { NOMINAL_FS_X2 } else { NOMINAL_FS_X1 }
+        if time_x2 {
+            NOMINAL_FS_X2
+        } else {
+            NOMINAL_FS_X1
+        }
     }
 }

@@ -95,6 +95,10 @@ impl PluginLogic for Delayland {
         // sample-accurately inside the loop below.
         let mut ch_params = params.snapshot_channel_with_bpm(host_bpm);
 
+        if ch_params.reference_block.is_some() {
+            ch_params.reference_block = Some(num_frames);
+        }
+
         if let Some(0) = all_sound_off_at {
             state.dsp.all_sound_off();
         }
@@ -112,11 +116,7 @@ impl PluginLogic for Delayland {
                 ch_params.delay_time_ms = (sync_target_eff_ms / (x2_mult * vr8)).clamp(0.0, 1500.0);
             }
 
-            let in_l = if num_in >= 1 {
-                buffer.input(0)[i]
-            } else {
-                0.0
-            };
+            let in_l = if num_in >= 1 { buffer.input(0)[i] } else { 0.0 };
             let in_r = if num_in >= 2 {
                 buffer.input(1)[i]
             } else {

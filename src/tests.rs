@@ -1,5 +1,4 @@
-//! Mandatory Jardim Sonoro quality-gate suite + Roland SDE-3000 white-box
-//! circuit verification tests.
+//! Mandatory quality-gate suite plus black-box proxy and circuit verification tests.
 
 use std::fs;
 use std::path::Path;
@@ -303,6 +302,7 @@ fn switch_toggles_never_cost_the_sound() {
         feedback_phase_inv: false,
         hold: false,
         time_expand: 1.0,
+        reference_block: None,
         delay_only: false,
     };
     dsp.snap_controls(&base, 10.0, false);
@@ -368,6 +368,7 @@ fn extreme_settings_stay_finite_and_bounded() {
             feedback_phase_inv: true,
             hold: false,
             time_expand: 1.5,
+            reference_block: None,
             delay_only: false,
         };
         dsp.snap_controls(&p, 50.0, false);
@@ -463,6 +464,7 @@ fn every_preset_parses_sounds_and_stays_bounded() {
         "time_expand",
         "output_mode",
         "stereo_offset_ms",
+        "vintage_reference",
         "bypass",
     ];
 
@@ -513,6 +515,7 @@ fn every_preset_parses_sounds_and_stays_bounded() {
                 "time_expand" => params.time_expand.set_value(v.parse().unwrap()),
                 "output_mode" => params.output_mode.set_index(v.parse().unwrap()),
                 "stereo_offset_ms" => params.stereo_offset_ms.set_value(v.parse().unwrap()),
+                "vintage_reference" => params.vintage_reference.set_value(v.parse().unwrap()),
                 "bypass" => params.bypass.set_value(v.parse().unwrap()),
                 _ => unreachable!(),
             }
@@ -556,14 +559,14 @@ fn black_box_presets_only_enable_sde_compatible_controls() {
         ("REF-1", 500.0, 45),
         ("REF-2", 283.0, 48),
         ("REF-3", 97.0, 0),
-        ("REF-4", 108.0, 0),
+        ("REF-4", 107.0, 0),
     ];
     for (mem, (slot, time_ms, feedback)) in proxy.iter().zip(expected) {
         assert_eq!(mem.slot, slot);
         assert_eq!(mem.delay_time_ms, time_ms);
         assert_eq!(mem.feedback, feedback);
-        assert_eq!(mem.delay_out, 32);
-        assert_eq!(mem.input_att_db, -2.5);
+        assert_eq!(mem.delay_out, 60);
+        assert_eq!(mem.input_att_db, 0.0);
         assert!(!mem.tempo_sync);
         assert!(!mem.filter);
         assert!(!mem.time_x2);
@@ -595,6 +598,7 @@ fn sleeps_when_silent_and_wakes_on_input() {
         feedback_phase_inv: false,
         hold: false,
         time_expand: 1.0,
+        reference_block: None,
         delay_only: true,
     };
     dsp.snap_controls(&p, 0.0, false);
@@ -833,6 +837,57 @@ fn feedback_80_and_out_60_are_exact_unity() {
 }
 
 #[test]
+fn black_box_feedback_repeat_period_matches_na_delay3000() {
+    use crate::factory::FACTORY_PRESETS;
+    let params = DelaylandParams::default();
+    apply_memory_direct(&params, &FACTORY_PRESETS[9]);
+    let mut p = params.snapshot_channel();
+    assert_eq!(p.reference_block, Some(128));
+    p.delay_only = true;
+    for block in [128, 512, 8192] {
+        p.reference_block = Some(block);
+        let mut channel = Sde3000Channel::new(48000., 0.);
+        let output: Vec<_> = (0..48000)
+            .map(|i| channel.process_sample(if i == 64 { 0.1 } else { 0. }, &p))
+            .collect();
+        let first = 64 + 13590;
+        let second = first + 13583 + block;
+        for index in [first, second] {
+            assert!(output[index] < output[index - 1] && output[index] < output[index + 1]);
+        }
+        assert!((output[first] + 0.00757855).abs() < 0.0001);
+        assert!((output[second] / output[first] - 0.485).abs() < 0.01);
+        channel.clear_audio_memory();
+        for _ in 0..48000 {
+            assert_eq!(channel.process_sample(0., &p), 0.);
+        }
+    }
+    apply_memory_direct(&params, &FACTORY_PRESETS[0]);
+    assert_eq!(params.snapshot_channel().reference_block, None);
+}
+
+#[test]
+fn black_box_vintage_tone_matches_proxy_sweep() {
+    let params = DelaylandParams::default();
+    apply_memory_direct(&params, &crate::factory::FACTORY_PRESETS[10]);
+    let mut p = params.snapshot_channel();
+    p.delay_only = true;
+    for (hz, db) in [(1000., 0.), (4000., -4.13), (5000., -8.22), (8000., -23.27)] {
+        let mut ch = Sde3000Channel::new(48000., 0.);
+        let mut energy = 0.;
+        for i in 0..12000 {
+            let x = 0.1 * (core::f64::consts::TAU * hz * i as f64 / 48000.).sin();
+            let y = ch.process_sample(x, &p);
+            if i >= 7200 {
+                energy += y * y;
+            }
+        }
+        let gain = 10. * (energy / (4800. * 0.005 * 0.3952_f64.powi(2))).log10();
+        assert!((gain - db).abs() < 0.3, "{hz} Hz: {gain} dB");
+    }
+}
+
+#[test]
 fn unipolar_modulation_only_shortens_delay() {
     let sr = 96_000.0;
     let mut vco = VcoLfo::new(sr, 0.0);
@@ -875,6 +930,7 @@ fn hold_freezes_dram_and_loops_with_zero_input() {
         feedback_phase_inv: false,
         hold: false,
         time_expand: 1.0,
+        reference_block: None,
         delay_only: true,
     };
     ch.snap_controls(&p);

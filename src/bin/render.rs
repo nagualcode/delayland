@@ -1,7 +1,7 @@
 //! Offline CLI renderer and CPU real-time benchmark for Delayland.
 //!
 //! Usage:
-//! `delayland-render <out.wav> <mode|preset> [seconds] [sample_rate] [signal] [level_dbfs]`
+//! `delayland-render <out.wav> <mode|preset> [seconds] [sample_rate] [signal] [level_dbfs] [tone_hz]`
 //! Modes:
 //! - `ir-x1-off`   : Hardware IR mode (TIME x1, FILTER OFF, Delay Only, 10 ms, FB 0, OUT 60)
 //! - `ir-x1-on`    : Hardware IR mode (TIME x1, FILTER ON,  Delay Only, 10 ms, FB 0, OUT 60)
@@ -73,6 +73,7 @@ fn ir_params(time_x2: bool, filter_on: bool) -> ChannelParams {
         feedback_phase_inv: false,
         hold: false,
         time_expand: 1.0,
+        reference_block: None,
         delay_only: true,
     }
 }
@@ -98,6 +99,7 @@ fn run_bench(sr: f64) {
         feedback_phase_inv: false,
         hold: false,
         time_expand: 1.0,
+        reference_block: None,
         delay_only: false,
     };
     dsp.snap_controls(&p, 15.0, false);
@@ -169,6 +171,7 @@ fn main() {
     let sr: f64 = args.get(4).and_then(|s| s.parse().ok()).unwrap_or(48_000.0);
     let signal = args.get(5).map_or("impulse", String::as_str);
     let level_dbfs: f64 = args.get(6).and_then(|s| s.parse().ok()).unwrap_or(-20.0);
+    let tone_hz: f64 = args.get(7).and_then(|s| s.parse().ok()).unwrap_or(1_000.0);
 
     let mut dsp = DelaylandDsp::new(sr);
     let num_frames = (secs * sr).round() as usize;
@@ -243,7 +246,7 @@ fn main() {
                         let duration = (0.1 * sr) as usize;
                         if (start..start + duration).contains(&i) {
                             let pos = i - start;
-                            let phase = core::f64::consts::TAU * 1_000.0 * pos as f64 / sr;
+                            let phase = core::f64::consts::TAU * tone_hz * pos as f64 / sr;
                             let window = 0.5
                                 - 0.5
                                     * (core::f64::consts::TAU * pos as f64 / duration as f64).cos();
