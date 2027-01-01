@@ -250,8 +250,43 @@ impl Biquad {
         }
     }
 
-    /// RBJ audio-EQ peaking filter (matching `VR4`/`VR5` aperture peaking and
-    /// `S097624` passband-edge dip in `TIME ×2`).
+    /// Matched-Z transform of a conjugate complex pole pair `s = sigma ± j*omega`
+    /// (`sigma < 0`, `omega > 0`) with a conjugate pair of `jω`-axis transmission
+    /// zeros `s = ±j*omega_zero` (for Cauer/elliptic LC ladder sections), normalized
+    /// to unity DC gain.
+    #[must_use]
+    pub fn from_matched_z_pole_zero_pair(
+        sr: f64,
+        sigma_rad_s: f64,
+        omega_rad_s: f64,
+        omega_zero_rad_s: f64,
+    ) -> Self {
+        let fs = sr.max(1000.0);
+        let r = (sigma_rad_s / fs).exp().clamp(0.0, 0.999999);
+        let theta_p = (omega_rad_s / fs).clamp(0.0, PI * 0.98);
+        let a1 = -2.0 * r * theta_p.cos();
+        let a2 = r * r;
+        let dc_den = 1.0 + a1 + a2;
+
+        // If the transmission zero lies above Nyquist, clamp it smoothly to Nyquist
+        // (1 + z^-1)^2 so the discrete section stays strictly passive and monotonic.
+        let theta_z = (omega_zero_rad_s / fs).clamp(0.01, PI);
+        let c_z = theta_z.cos();
+        let dc_zero = (2.0 - 2.0 * c_z).max(1.0e-9);
+        let g = dc_den / dc_zero;
+
+        Self {
+            b0: g,
+            b1: -2.0 * g * c_z,
+            b2: g,
+            a1,
+            a2,
+            z1: 0.0,
+            z2: 0.0,
+        }
+    }
+
+    /// RBJ audio-EQ peaking filter (matching `VR4`/`VR5` aperture peaking).
     #[must_use]
     pub fn peaking_eq(sr: f64, fc_hz: f64, q: f64, gain_db: f64) -> Self {
         if gain_db.abs() < 1.0e-5 {

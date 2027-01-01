@@ -87,7 +87,10 @@ pub fn draw_echo_field(
             let gx = cx_origin + (g as f32 / grid_n as f32) * max_span_x;
             let tick_h = if g % 4 == 0 { 14.0 } else { 7.0 };
             p.line_segment(
-                [Pos2::new(gx, cy_axis - tick_h), Pos2::new(gx, cy_axis + tick_h)],
+                [
+                    Pos2::new(gx, cy_axis - tick_h),
+                    Pos2::new(gx, cy_axis + tick_h),
+                ],
                 Stroke::new(1.5_f32, mix(stage_scheme.fundo, ink_line, 0.55)),
             );
         }
@@ -131,7 +134,11 @@ pub fn draw_echo_field(
             let phase_sign = echo_polarity(k, dly_inv, fb_inv);
             let y_off = (r * 0.48) * (if phase_sign < 0.0 { -1.0 } else { 1.0 });
             let center = Pos2::new(x.min(frame.right() - r), cy_axis + y_off);
-            let filter_cut = if filter_on { (k as f32 * 0.13).min(0.72) } else { 0.0 };
+            let filter_cut = if filter_on {
+                (k as f32 * 0.13).min(0.72)
+            } else {
+                0.0
+            };
             draw_echo_disc(
                 p,
                 center,
@@ -170,7 +177,11 @@ pub fn draw_echo_field(
             0.0
         };
         let center = Pos2::new(x.min(frame.right() - r), cy_axis + y_off);
-        let filter_cut = if filter_on { (k as f32 * 0.13).min(0.72) } else { 0.0 };
+        let filter_cut = if filter_on {
+            (k as f32 * 0.13).min(0.72)
+        } else {
+            0.0
+        };
         let fill = if is_runaway && k >= 3 {
             ink_now
         } else if is_dual && k % 2 == 0 {
@@ -240,7 +251,14 @@ pub fn draw_echo_field(
         let sweep = PI * (0.15 + 0.85 * mod_depth);
         let start_ang = -FRAC_PI_2;
         let cur_ang = start_ang - sweep * tel.lfo_tri;
-        draw_arc_stroke(p, nuc_center, orb_r, start_ang - sweep, start_ang, Stroke::new(2.0_f32, ink_line));
+        draw_arc_stroke(
+            p,
+            nuc_center,
+            orb_r,
+            start_ang - sweep,
+            start_ang,
+            Stroke::new(2.0_f32, ink_line),
+        );
         let comet = Pos2::new(
             nuc_center.x + orb_r * cur_ang.cos(),
             nuc_center.y + orb_r * cur_ang.sin(),
@@ -339,7 +357,10 @@ fn draw_echo_disc(
             let frac = ((b as f32 + 1.0) / (bands as f32 + 1.0)) * 2.0 - 1.0;
             let y = center.y + frac * r * 0.72;
             let half_w = (r * r - (y - center.y).powi(2)).max(0.0).sqrt();
-            let slat = Rect::from_center_size(Pos2::new(center.x, y), egui::vec2(half_w * 2.0 + 1.0, band_h));
+            let slat = Rect::from_center_size(
+                Pos2::new(center.x, y),
+                egui::vec2(half_w * 2.0 + 1.0, band_h),
+            );
             p.rect_filled(slat, CornerRadius::ZERO, bg);
         }
     }
@@ -350,14 +371,7 @@ fn draw_echo_disc(
     }
 }
 
-fn draw_arc_stroke(
-    p: &egui::Painter,
-    center: Pos2,
-    r: f32,
-    a0: f32,
-    a1: f32,
-    stroke: Stroke,
-) {
+fn draw_arc_stroke(p: &egui::Painter, center: Pos2, r: f32, a0: f32, a1: f32, stroke: Stroke) {
     let steps = 28;
     let mut pts = Vec::with_capacity(steps + 1);
     for i in 0..=steps {

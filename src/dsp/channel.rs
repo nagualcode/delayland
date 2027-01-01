@@ -80,8 +80,6 @@ pub struct ChannelParams {
     pub time_expand: f64,
     /// `true` = `Delay Only` (`DELAY OUT` jack), `false` = `Mixed` (`MIX OUT` jack).
     pub delay_only: bool,
-    /// Host block length for one-tap NA comparison, None for Roland.
-    pub reference_block: Option<usize>,
 }
 
 /// Convert front-panel `FEEDBACK` (`0..99`) to loop gain (`80` = exact `1.000`).
@@ -129,8 +127,6 @@ pub struct Sde3000Channel {
     direct_align_buf: [f64; 32],
     direct_align_pos: usize,
 
-    vintage: super::vintage::Vintage,
-    reference_active: bool,
     headamp: HeadAmp,
     emph_filter: EmphasisAndFilter,
     lpf1: Lpf1Block,
@@ -146,8 +142,9 @@ pub struct Sde3000Channel {
 
     /// Variable-Sample-Rate (VSR) clock accumulator in `[0.0, 1.0)`.
     vco_phase: f64,
-    /// Previous internal sample before S/H strobe (for exact sub-sample interpolation).
-    prev_adc_in: f64,
+    /// 4-point history of internal ADC input for Catmull-Rom cubic S/H strobe
+    /// interpolation (eliminates sample-rate-dependent linear-interp HF droop).
+    adc_hist: [f64; 3],
     /// Output Sample-and-Hold (Zero-Order Hold) latch values.
     zoh_curr: f64,
     zoh_prev: f64,
@@ -212,8 +209,6 @@ impl Sde3000Channel {
             downsampler: Downsampler2x::new(),
             direct_align_buf: [0.0; 32],
             direct_align_pos: 0,
-            vintage: Default::default(),
-            reference_active: false,
             headamp: HeadAmp::default(),
             emph_filter: EmphasisAndFilter::default(),
             lpf1: Lpf1Block::default(),
@@ -228,7 +223,7 @@ impl Sde3000Channel {
             },
             write_ptr: 0,
             vco_phase: 0.0,
-            prev_adc_in: 0.0,
+            adc_hist: [0.0; 3],
             zoh_curr: 0.0,
             zoh_prev: 0.0,
             fb_state: 0.0,
@@ -285,7 +280,6 @@ impl Sde3000Channel {
         self.direct_align_buf = [0.0; 32];
         self.direct_align_pos = 0;
 
-        self.vintage.reset(self.host_sr);
         self.headamp.reset(self.internal_sr);
         self.emph_filter.reset(self.internal_sr, false);
         self.lpf1.reset(self.internal_sr);
@@ -304,7 +298,6 @@ impl Sde3000Channel {
     /// Real-time-safe memory flush (`All Sound Off` CC 120 or preset clear).
     /// Zero allocations — overwrites preallocated DRAM and zeroes all filter states.
     pub fn clear_audio_memory(&mut self) {
-        self.vintage.clear();
         self.dram.fill(DramWord::default());
         if !self.dram_float.is_empty() {
             self.dram_float.fill(0.0);
@@ -319,7 +312,7 @@ impl Sde3000Channel {
         self.compander.reset(NOMINAL_FS_X1);
         self.write_ptr = 0;
         self.vco_phase = 0.0;
-        self.prev_adc_in = 0.0;
+        self.adc_hist = [0.0; 3];
         self.zoh_curr = 0.0;
         self.zoh_prev = 0.0;
         self.fb_state = 0.0;
@@ -382,24 +375,6 @@ impl Sde3000Channel {
     #[inline]
     pub fn process_sample(&mut self, input: f64, p: &ChannelParams) -> f64 {
         let x = sanitize_f64(input);
-        let block = p.reference_block.filter(|_| {
-            self.vintage.supported()
-                && !p.mod_on
-                && !p.hold
-                && !p.time_x2
-                && !p.filter_on
-                && !p.unigain_minus20
-                && (p.time_expand - 1.).abs() < 1e-5
-        });
-        if self.reference_active != block.is_some() {
-            self.clear_audio_memory();
-            self.snap_controls(p);
-            self.reference_active = block.is_some();
-        }
-        if let Some(size) = block {
-            self.last_input_peak = x.abs().max(self.last_input_peak * 0.9994);
-            return sanitize_f64(self.vintage.process(x, p, size));
-        }
 
         // Idle sleep check (`performance.md` #10):
         // Never sleep if HOLD is active, FEEDBACK is near/above unity (self-oscillation),
@@ -579,10 +554,20 @@ impl Sde3000Channel {
 
         let zoh_out = if self.vco_phase >= 1.0 {
             self.vco_phase -= 1.0;
-            // Fractional instant within this internal tick where the VCO strobe fired:
-            // `frac = 0` means right at the end of the tick, `frac = 1` right at the start.
+            // Fractional instant within the interval `[n-2, n-1]` where the VCO strobe
+            // fired (1 internal tick of latency gives 4-point Catmull-Rom cubic accuracy
+            // with < 0.05 dB HF droop across 44.1 / 48 / 88.2 / 96 kHz).
             let frac = (self.vco_phase / clock_step).clamp(0.0, 1.0);
-            let sample_at_strobe = self.prev_adc_in * frac + adc_in * (1.0 - frac);
+            let t = 1.0 - frac; // 0 at y1 (n-2), 1 at y2 (n-1)
+            let y0 = self.adc_hist[0];
+            let y1 = self.adc_hist[1];
+            let y2 = self.adc_hist[2];
+            let y3 = adc_in;
+            let c0 = y1;
+            let c1 = 0.5 * (y2 - y0);
+            let c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3;
+            let c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
+            let sample_at_strobe = ((c3 * t + c2) * t + c1) * t + c0;
 
             self.compander.update_vco_sr(vco_fs);
             self.zoh_prev = self.zoh_curr;
@@ -594,7 +579,9 @@ impl Sde3000Channel {
         } else {
             self.zoh_curr
         };
-        self.prev_adc_in = adc_in;
+        self.adc_hist[0] = self.adc_hist[1];
+        self.adc_hist[1] = self.adc_hist[2];
+        self.adc_hist[2] = adc_in;
 
         // 8. LPF-2 (S097624 + VR4/VR5 aperture peaking) -> De-emphasis (TR125)
         let lpf2_out = self.lpf2.process(zoh_out, self.x2_mix);

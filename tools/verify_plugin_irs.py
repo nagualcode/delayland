@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RENDER_BIN = os.path.join(REPO, "target", "release", "delayland-render")
-IR_DIR = os.path.join(REPO, "impulse_response")
+IR_DIR = os.path.join(REPO, "impulse_response", "gearspace")
 
 CASES = [
     ("TIME x1 / FILTER OFF", "ir-x1-off", "SDE_IR_off_off.wav", (30.0, 20000.0)),

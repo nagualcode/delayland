@@ -284,10 +284,6 @@ pub struct DelaylandParams {
     )]
     pub bypass: BoolParam,
 
-    /// Enable the calibrated NA Vintage transfer in the one-tap configuration.
-    #[param(name = "Vintage Reference", short_name = "REF", default = false)]
-    pub vintage_reference: BoolParam,
-
     // --- Lock-Free Telemetry Meters ---
     /// Head-amp input peak (`1.0` = `±9.5 V` / `+6 dB` red LED).
     #[meter]
@@ -344,7 +340,6 @@ impl DelaylandParams {
             feedback_phase_inv: self.feedback_phase.value(),
             hold: self.hold.value(),
             time_expand: f64::from(self.time_expand.value()),
-            reference_block: self.vintage_reference.value().then_some(128),
             delay_only: self.output_mode.value() == OutputRouting::DelayOnly,
         }
     }

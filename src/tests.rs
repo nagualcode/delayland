@@ -302,7 +302,6 @@ fn switch_toggles_never_cost_the_sound() {
         feedback_phase_inv: false,
         hold: false,
         time_expand: 1.0,
-        reference_block: None,
         delay_only: false,
     };
     dsp.snap_controls(&base, 10.0, false);
@@ -368,7 +367,6 @@ fn extreme_settings_stay_finite_and_bounded() {
             feedback_phase_inv: true,
             hold: false,
             time_expand: 1.5,
-            reference_block: None,
             delay_only: false,
         };
         dsp.snap_controls(&p, 50.0, false);
@@ -464,7 +462,6 @@ fn every_preset_parses_sounds_and_stays_bounded() {
         "time_expand",
         "output_mode",
         "stereo_offset_ms",
-        "vintage_reference",
         "bypass",
     ];
 
@@ -515,7 +512,6 @@ fn every_preset_parses_sounds_and_stays_bounded() {
                 "time_expand" => params.time_expand.set_value(v.parse().unwrap()),
                 "output_mode" => params.output_mode.set_index(v.parse().unwrap()),
                 "stereo_offset_ms" => params.stereo_offset_ms.set_value(v.parse().unwrap()),
-                "vintage_reference" => params.vintage_reference.set_value(v.parse().unwrap()),
                 "bypass" => params.bypass.set_value(v.parse().unwrap()),
                 _ => unreachable!(),
             }
@@ -598,7 +594,6 @@ fn sleeps_when_silent_and_wakes_on_input() {
         feedback_phase_inv: false,
         hold: false,
         time_expand: 1.0,
-        reference_block: None,
         delay_only: true,
     };
     dsp.snap_controls(&p, 0.0, false);
@@ -837,54 +832,46 @@ fn feedback_80_and_out_60_are_exact_unity() {
 }
 
 #[test]
-fn black_box_feedback_repeat_period_matches_na_delay3000() {
-    use crate::factory::FACTORY_PRESETS;
-    let params = DelaylandParams::default();
-    apply_memory_direct(&params, &FACTORY_PRESETS[9]);
-    let mut p = params.snapshot_channel();
-    assert_eq!(p.reference_block, Some(128));
-    p.delay_only = true;
-    for block in [128, 512, 8192] {
-        p.reference_block = Some(block);
-        let mut channel = Sde3000Channel::new(48000., 0.);
-        let output: Vec<_> = (0..48000)
-            .map(|i| channel.process_sample(if i == 64 { 0.1 } else { 0. }, &p))
-            .collect();
-        let first = 64 + 13590;
-        let second = first + 13583 + block;
-        for index in [first, second] {
-            assert!(output[index] < output[index - 1] && output[index] < output[index + 1]);
-        }
-        assert!((output[first] + 0.00757855).abs() < 0.0001);
-        assert!((output[second] / output[first] - 0.485).abs() < 0.01);
-        channel.clear_audio_memory();
-        for _ in 0..48000 {
-            assert_eq!(channel.process_sample(0., &p), 0.);
-        }
-    }
-    apply_memory_direct(&params, &FACTORY_PRESETS[0]);
-    assert_eq!(params.snapshot_channel().reference_block, None);
-}
+fn elliptic_lc_lpf_matches_exact_2_to_1_x1_x2_ratio() {
+    use crate::dsp::lpf::{Lpf1Block, Lpf2Block};
 
-#[test]
-fn black_box_vintage_tone_matches_proxy_sweep() {
-    let params = DelaylandParams::default();
-    apply_memory_direct(&params, &crate::factory::FACTORY_PRESETS[10]);
-    let mut p = params.snapshot_channel();
-    p.delay_only = true;
-    for (hz, db) in [(1000., 0.), (4000., -4.13), (5000., -8.22), (8000., -23.27)] {
-        let mut ch = Sde3000Channel::new(48000., 0.);
-        let mut energy = 0.;
-        for i in 0..12000 {
-            let x = 0.1 * (core::f64::consts::TAU * hz * i as f64 / 48000.).sin();
-            let y = ch.process_sample(x, &p);
-            if i >= 7200 {
+    let sr = 96_000.0;
+    let measure_db = |freq_hz: f64, x2: bool| -> f64 {
+        let mut lpf1 = Lpf1Block::new(sr);
+        let mut lpf2 = Lpf2Block::new(sr);
+        let x2_mix = if x2 { 1.0 } else { 0.0 };
+        let mut energy = 0.0;
+        let n = 8192;
+        for i in 0..n {
+            let x = 0.1 * (core::f64::consts::TAU * freq_hz * i as f64 / sr).sin();
+            let y = lpf2.process(lpf1.process(x, x2_mix), x2_mix);
+            if i >= n / 2 {
                 energy += y * y;
             }
         }
-        let gain = 10. * (energy / (4800. * 0.005 * 0.3952_f64.powi(2))).log10();
-        assert!((gain - db).abs() < 0.3, "{hz} Hz: {gain} dB");
-    }
+        let rms = (energy / (n as f64 / 2.0)).sqrt();
+        20.0 * (rms / (0.1 / core::f64::consts::SQRT_2)).log10()
+    };
+
+    // Passband flat at 1 kHz in both modes
+    assert!(measure_db(1_000.0, false).abs() < 0.15);
+    assert!(measure_db(1_000.0, true).abs() < 0.15);
+
+    // Steep Cauer brickwall: ~-3 dB around 17 kHz (x1) and 8.5 kHz (x2), >25 dB down by 20 kHz / 10 kHz
+    let x1_20k = measure_db(20_000.0, false);
+    let x2_10k = measure_db(10_000.0, true);
+    assert!(
+        x1_20k < -25.0,
+        "expected x1 20 kHz < -25 dB, got {x1_20k:.2} dB"
+    );
+    assert!(
+        x2_10k < -25.0,
+        "expected x2 10 kHz < -25 dB, got {x2_10k:.2} dB"
+    );
+    assert!(
+        (x1_20k - x2_10k).abs() < 2.5,
+        "expected 2:1 symmetry between x1@20k ({x1_20k:.2}) and x2@10k ({x2_10k:.2})"
+    );
 }
 
 #[test]
@@ -930,7 +917,6 @@ fn hold_freezes_dram_and_loops_with_zero_input() {
         feedback_phase_inv: false,
         hold: false,
         time_expand: 1.0,
-        reference_block: None,
         delay_only: true,
     };
     ch.snap_controls(&p);

@@ -158,7 +158,11 @@ impl VcoLfo {
             1.0 + 0.5 * cv
         };
 
-        let base_fs = if time_x2 { NOMINAL_FS_X2 } else { NOMINAL_FS_X1 };
+        let base_fs = if time_x2 {
+            NOMINAL_FS_X2
+        } else {
+            NOMINAL_FS_X1
+        };
         let vco_fs = (base_fs / self.smoothed_expand) * vco_mod_ratio;
 
         // LED pulse tracks the primary (non-inverted) LFO triangle

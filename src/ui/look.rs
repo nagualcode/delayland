@@ -93,8 +93,7 @@ pub const fn rgb(hex: u32) -> Color32 {
 pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     let t = t.clamp(0.0, 1.0);
     let lerp = |x: u8, y: u8| -> u8 {
-        (f32::from(x) + (f32::from(y) - f32::from(x)) * t + 0.5)
-            .clamp(0.0, 255.0) as u8
+        (f32::from(x) + (f32::from(y) - f32::from(x)) * t + 0.5).clamp(0.0, 255.0) as u8
     };
     Color32::from_rgb(lerp(a.r(), b.r()), lerp(a.g(), b.g()), lerp(a.b(), b.b()))
 }

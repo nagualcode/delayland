@@ -25,4 +25,3 @@ time_expand = 1.0
 output_mode = 0
 stereo_offset_ms = 4.0
 bypass = false
-vintage_reference = false

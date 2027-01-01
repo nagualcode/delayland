@@ -857,14 +857,6 @@ pub fn recall_memory_in_ui(ctx: &PluginContext<DelaylandParams>, mem: &FactoryMe
         }
     };
 
-    set_norm(
-        p.vintage_reference.id(),
-        if mem.category == PresetCategory::BlackBoxReference {
-            1.0
-        } else {
-            0.0
-        },
-    );
     set_norm(p.delay_time_ms.id(), mem.delay_time_ms);
     set_norm(p.tempo_sync.id(), if mem.tempo_sync { 1.0 } else { 0.0 });
     set_norm(p.sync_division.id(), mem.sync_division.to_index() as f64);
@@ -890,8 +882,6 @@ pub fn recall_memory_in_ui(ctx: &PluginContext<DelaylandParams>, mem: &FactoryMe
 
 /// Apply a preset directly to `DelaylandParams` (for offline CLI render & tests).
 pub fn apply_memory_direct(p: &DelaylandParams, mem: &FactoryMemory) {
-    p.vintage_reference
-        .set_value(mem.category == PresetCategory::BlackBoxReference);
     p.delay_time_ms.set_value(mem.delay_time_ms);
     p.tempo_sync.set_value(mem.tempo_sync);
     p.sync_division.set_value(mem.sync_division);

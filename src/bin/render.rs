@@ -73,7 +73,6 @@ fn ir_params(time_x2: bool, filter_on: bool) -> ChannelParams {
         feedback_phase_inv: false,
         hold: false,
         time_expand: 1.0,
-        reference_block: None,
         delay_only: true,
     }
 }
@@ -99,7 +98,6 @@ fn run_bench(sr: f64) {
         feedback_phase_inv: false,
         hold: false,
         time_expand: 1.0,
-        reference_block: None,
         delay_only: false,
     };
     dsp.snap_controls(&p, 15.0, false);

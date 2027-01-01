@@ -3,6 +3,7 @@
 
 #![allow(clippy::cast_precision_loss)]
 
+pub mod chips;
 pub mod denormals;
 pub mod dsp;
 pub mod factory;
@@ -94,10 +95,6 @@ impl PluginLogic for Delayland {
         // Base snapshot for discrete/switch params; smoothed FloatParams are read
         // sample-accurately inside the loop below.
         let mut ch_params = params.snapshot_channel_with_bpm(host_bpm);
-
-        if ch_params.reference_block.is_some() {
-            ch_params.reference_block = Some(num_frames);
-        }
 
         if let Some(0) = all_sound_off_at {
             state.dsp.all_sound_off();

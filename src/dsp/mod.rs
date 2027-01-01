@@ -11,8 +11,6 @@ pub mod headamp;
 pub mod lpf;
 pub mod oversample;
 pub mod vco_lfo;
-mod vintage;
-mod vintage_data;
 
 use crate::denormals::sanitize_f32;
 use crate::dsp::channel::{ChannelParams, Sde3000Channel};
