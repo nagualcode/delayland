@@ -8,6 +8,10 @@ Select **BANK A/B** and tap **1–4** to recall a panel setting. Hold a number f
 
 See the [hardware measurements and listening notes](docs/CALIBRATION.md) for the video observations, IR comparison and remaining differences.
 
+## Download and installation
+
+[GitHub releases](https://github.com/nagualcode/delayland/releases) provide CLAP and VST3 for Windows x64, Linux x64 and Apple Silicon. macOS also includes AUv2. Verify the ZIP against SHA256SUMS.txt and copy each complete bundle into the corresponding host scan directory. macOS uses ad hoc signing. The binaries are not notarized.
+
 ## Architecture
 
 Delayland models the complete analog-digital-analog (ADA) signal path from the Roland SDE-3000 Service Notes (Feb 5, 1984) and hardware impulse response measurements:
@@ -21,7 +25,7 @@ Delayland models the complete analog-digital-analog (ADA) signal path from the R
 
 ## Preset Library
 
-The library includes eight [1983 memories](docs/CIRCUIT.md#5-factory-presets-8-memories-man), six reference presets and four artist presets. Use the arrows to browse all 18. Clicking the title reloads the original library setting, even after a panel memory has been overwritten.
+The library includes eight [1983 memories](docs/CIRCUIT.md#5-factory-presets-8-memories-man), six vintage reference settings, six artist studies, two dual racks and two experimental patches. Use the arrows to browse all 24. Clicking the title reloads the original library setting, even after a panel memory has been overwritten.
 
 ## Building & Testing
 

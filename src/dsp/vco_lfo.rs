@@ -35,6 +35,7 @@ pub struct VcoLfo {
     smoothed_mod_cv: f64,
     smoothed_expand: f64,
     cv_alpha: f64,
+    cv_sr: f64,
     /// Cached LFO frequency to avoid per-sample `powf`.
     cached_rate: f64,
     cached_lfo_hz: f64,
@@ -55,6 +56,7 @@ impl VcoLfo {
             smoothed_mod_cv: 0.0,
             smoothed_expand: 1.0,
             cv_alpha: 0.002,
+            cv_sr: internal_sr,
             cached_rate: -1.0,
             cached_lfo_hz: 0.05,
         };
@@ -69,6 +71,7 @@ impl VcoLfo {
         self.smoothed_expand = 1.0;
         self.cached_rate = -1.0;
         // ~4 ms smoothing on CV rail (matches RC de-click around IC48/IC49)
+        self.cv_sr = internal_sr;
         self.cv_alpha = 1.0 - (-1.0 / (0.004 * internal_sr.max(1000.0))).exp();
     }
 
@@ -126,6 +129,11 @@ impl VcoLfo {
         internal_sr: f64,
     ) -> (f64, f64) {
         let sr = internal_sr.max(1000.0);
+        // Idle runs at host rate. Preserve the RC time when resuming 2x.
+        if sr != self.cv_sr {
+            self.cv_sr = sr;
+            self.cv_alpha = 1.0 - (-1.0 / (0.004 * sr)).exp();
+        }
         if (rate - self.cached_rate).abs() > 1.0e-5 {
             self.cached_rate = rate;
             self.cached_lfo_hz = Self::rate_to_hz(rate);

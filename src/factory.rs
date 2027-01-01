@@ -1,4 +1,4 @@
-//! Curated preset library for Delayland (18 presets across 3 families):
+//! Curated preset library for Delayland (24 presets across 5 families):
 //!
 //! 1. **1983 factory** — All 8 authentic Roland SDE-3000 factory memories (`A-1`..`B-4`)
 //!    transcribed verbatim from the 1983 Owner's Manual (`[MAN]`).
@@ -20,13 +20,17 @@ pub enum PresetCategory {
     Factory1983,
     BlackBoxReference,
     ArtistLegacy,
+    DualRack,
+    Experimental,
 }
 
 impl PresetCategory {
-    pub const ALL: [Self; 3] = [
+    pub const ALL: [Self; 5] = [
         Self::Factory1983,
         Self::BlackBoxReference,
         Self::ArtistLegacy,
+        Self::DualRack,
+        Self::Experimental,
     ];
 
     /// Concretist lowercase group label.
@@ -35,6 +39,8 @@ impl PresetCategory {
         match self {
             Self::Factory1983 => "1983 factory",
             Self::BlackBoxReference => "classic delays",
+            Self::DualRack => "dual rack",
+            Self::Experimental => "experimental",
             Self::ArtistLegacy => "artist legacy",
         }
     }
@@ -45,6 +51,8 @@ impl PresetCategory {
         match self {
             Self::Factory1983 => "Factory-1983",
             Self::BlackBoxReference => "BlackBox-Reference",
+            Self::DualRack => "Dual-Rack",
+            Self::Experimental => "Experimental",
             Self::ArtistLegacy => "Artist-Legacy",
         }
     }
@@ -58,6 +66,8 @@ impl PresetCategory {
             Self::Factory1983 => (0xEDE5D2, 0xD9742B),
             Self::BlackBoxReference => (0xEDE5D2, 0x1F4C96),
             // Amarelo stage, Violeta panel neighbor
+            Self::DualRack => (0xEDE5D2, 0x5F4C9E),
+            Self::Experimental => (0xE6B73E, 0x1F4C96),
             Self::ArtistLegacy => (0xE6B73E, 0x5F4C9E),
         }
     }
@@ -91,9 +101,9 @@ pub struct FactoryMemory {
     pub stereo_offset_ms: f64,
 }
 
-/// All 18 curated factory, classic & artist legacy presets (indices `0..8` are the 1983
+/// All 24 curated factory, classic & artist legacy presets (indices `0..8` are the 1983
 /// Roland SDE-3000 factory memories `A-1` through `B-4`).
-pub const FACTORY_PRESETS: [FactoryMemory; 18] = [
+pub const FACTORY_PRESETS: [FactoryMemory; 24] = [
     // =========================================================================
     // 1. 1983 FACTORY (Exact 8 Roland SDE-3000 Owner's Manual pp. 13-14 `[MAN]`)
     // =========================================================================
@@ -547,6 +557,156 @@ pub const FACTORY_PRESETS: [FactoryMemory; 18] = [
         delay_phase: true,
         mod_on: true,
         feedback_phase: true,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "Y-5",
+        category: PresetCategory::ArtistLegacy,
+        name: "night 252",
+        subtitle: "Reported 252 ms lead setting. Unreported switches assumed off.",
+        file_stem: "Night_252",
+        delay_time_ms: 252.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::ThirtySecond,
+        feedback: 17,
+        delay_out: 99,
+        mod_rate: 0,
+        mod_depth: 0,
+        input_att_db: 0.0,
+        filter: false,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: false,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "Y-6",
+        category: PresetCategory::ArtistLegacy,
+        name: "sustain 1500",
+        subtitle: "Sound-on-sound study. 1500 ms with a modeled 25 second decay.",
+        file_stem: "Sustain_1500",
+        delay_time_ms: 1500.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::ThirtySecond,
+        feedback: 58,
+        delay_out: 48,
+        mod_rate: 0,
+        mod_depth: 0,
+        input_att_db: 0.0,
+        filter: true,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: false,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "D-1",
+        category: PresetCategory::DualRack,
+        name: "twin 400 800",
+        subtitle: "Long right return with opposing clock modulation.",
+        file_stem: "Twin_400_800",
+        delay_time_ms: 400.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::ThirtySecond,
+        feedback: 36,
+        delay_out: 36,
+        mod_rate: 22,
+        mod_depth: 2,
+        input_att_db: 0.0,
+        filter: true,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: true,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::DualStereoInvCv,
+        stereo_offset_ms: 400.0,
+    },
+    FactoryMemory {
+        slot: "D-2",
+        category: PresetCategory::DualRack,
+        name: "wide doubler",
+        subtitle: "Short stereo spread with opposing pitch motion.",
+        file_stem: "Wide_Doubler",
+        delay_time_ms: 14.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::ThirtySecond,
+        feedback: 6,
+        delay_out: 44,
+        mod_rate: 38,
+        mod_depth: 26,
+        input_att_db: 0.0,
+        filter: false,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: true,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::DualStereoInvCv,
+        stereo_offset_ms: 7.0,
+    },
+    FactoryMemory {
+        slot: "X-1",
+        category: PresetCategory::Experimental,
+        name: "slow orbit",
+        subtitle: "Full-depth clock sweep from the second test video.",
+        file_stem: "Slow_Orbit",
+        delay_time_ms: 120.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::ThirtySecond,
+        feedback: 0,
+        delay_out: 60,
+        mod_rate: 12,
+        mod_depth: 99,
+        input_att_db: 0.0,
+        filter: false,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: true,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "X-2",
+        category: PresetCategory::Experimental,
+        name: "dark recirculation",
+        subtitle: "Narrow bandwidth and repeated loop filtering below unity.",
+        file_stem: "Dark_Recirculation",
+        delay_time_ms: 265.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::ThirtySecond,
+        feedback: 72,
+        delay_out: 30,
+        mod_rate: 9,
+        mod_depth: 3,
+        input_att_db: 0.0,
+        filter: true,
+        time_x2: true,
+        delay_phase: false,
+        mod_on: true,
+        feedback_phase: false,
         hold: false,
         unigain: UnigainLevel::Plus4dBm,
         time_expand: 1.0,

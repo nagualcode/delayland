@@ -1,0 +1,27 @@
+name = "Slow Orbit"
+uuid = "196969a9-b728-553c-b7ed-dad2acf6b2f6"
+category = "Experimental"
+author = "Delayland"
+comment = "Full-depth clock sweep from the second test video."
+default = false
+
+[params]
+delay_time_ms = 120.0
+tempo_sync = false
+sync_division = 13
+feedback = 0
+delay_out = 60
+mod_rate = 12
+mod_depth = 99
+input_att_db = 0.0
+filter = false
+time_x2 = false
+delay_phase = false
+mod_on = true
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

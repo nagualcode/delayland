@@ -1,0 +1,73 @@
+name: Native releases
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            platform: macOS-arm64
+            extra: --au2
+          - os: ubuntu-24.04
+            platform: Linux-x86_64
+          - os: windows-2025
+            platform: Windows-x86_64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-xcb-dev libxcb1-dev libxcb-icccm4-dev libxcb-dri2-0-dev libxcb-xfixes0-dev libxcb-shape0-dev libxcb-keysyms1-dev libxkbcommon-x11-dev libgl1-mesa-dev libxcursor-dev libxi-dev libxrandr-dev libwayland-dev
+      - run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          cargo install cargo-truce --version 6.3.0 --locked
+      - run: cargo test --locked --lib --release --no-default-features --features rt-paranoid
+      - run: cargo truce build --clap --vst3 --target-cpu baseline ${{ matrix.extra }}
+      - name: Check formats and package
+        run: |
+          cd target/bundles
+          test -e Delayland.clap && test -e Delayland.vst3 || exit 1
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            for bundle in Delayland.{clap,vst3,component}; do codesign --verify --deep --strict "$bundle"; done
+          fi
+          cp ../../README.md ../../vendor/truce-clap/LICENSE* .
+          mkdir docs
+          cp ../../docs/{CALIBRATION.md,CIRCUIT.md,ROADMAP.md,rack.png,ir_verification.png} docs/
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            7z a ../Delayland-${{ matrix.platform }}.zip ./*
+          else
+            zip -qry ../Delayland-${{ matrix.platform }}.zip .
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: target/Delayland-*.zip
+          if-no-files-found: error
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum Delayland-*.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Delayland $GITHUB_REF_NAME" --notes "24 presets. VST3 and CLAP on all platforms. AUv2 on Apple Silicon. macOS builds are locally signed and have no Apple notarization." Delayland-*.zip SHA256SUMS.txt

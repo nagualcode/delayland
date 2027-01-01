@@ -96,13 +96,11 @@ impl Compander {
         let v_abs = (x * TP1_FULL_SCALE_V).abs();
 
         // IC2/3 Peak Hold: instant diode attack, 10 ms RC release
-        if v_abs > self.peak_env_v {
-            self.peak_env_v = v_abs;
-        } else {
-            self.peak_env_v *= self.release_coeff;
-            if self.peak_env_v < 1.0e-12 {
-                self.peak_env_v = 0.0;
-            }
+        // A conducting diode clamps the discharging capacitor to the
+        // incoming magnitude, including sustained levels near a threshold.
+        self.peak_env_v = v_abs.max(self.peak_env_v * self.release_coeff);
+        if self.peak_env_v < 1.0e-12 {
+            self.peak_env_v = 0.0;
         }
 
         // IC6/7 TDB0119 window comparators with subtle ~2% hysteresis

@@ -475,7 +475,7 @@ impl Rack {
             "MANUAL".into()
         };
         let reload = button(69., 226., &title, true)
-            .on_hover_text("Reload library preset · Arrows browse all 18")
+            .on_hover_text(format!("Reload library preset · Arrows browse all {n}"))
             .clicked();
         if (previous || next || reload) && !hold {
             let idx = self

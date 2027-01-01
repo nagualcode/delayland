@@ -394,7 +394,7 @@ fn extreme_settings_stay_finite_and_bounded() {
 fn every_preset_parses_sounds_and_stays_bounded() {
     use crate::factory::FACTORY_PRESETS;
 
-    // 1. Verify all 28 built-in presets (hardware slots, proxy translations, and studio presets)
+    // 1. Verify all built-in presets (hardware slots, proxy translations, and studio presets)
     for mem in &FACTORY_PRESETS {
         let params = DelaylandParams::default();
         apply_memory_direct(&params, mem);
@@ -438,8 +438,8 @@ fn every_preset_parses_sounds_and_stays_bounded() {
         }
     }
     assert!(
-        files.len() >= 18,
-        "expected >= 18 preset files, found {}",
+        files.len() == FACTORY_PRESETS.len(),
+        "preset count differs from library, found {}",
         files.len()
     );
 
@@ -1241,4 +1241,68 @@ fn power_discards_the_tail_but_bypass_keeps_it() {
             assert!(peak < 1e-5);
         }
     }
+}
+
+#[test]
+fn tail_tracks_clock_feedback_and_hold() {
+    let p = DelaylandParams::default();
+    let mut ch = p.snapshot_channel();
+    let frames = |c: &ChannelParams| crate::tail_estimate(&p, c, 48000.);
+    let normal = frames(&ch);
+    assert!((48000..240000).contains(&normal));
+    ch.time_x2 = true;
+    assert!(frames(&ch) > normal);
+    ch.hold = true;
+    assert_eq!(frames(&ch), u32::MAX);
+    ch.hold = false;
+    ch.feedback = 80.;
+    assert_eq!(frames(&ch), u32::MAX);
+}
+
+#[test]
+fn ganged_input_switch_does_not_jump_on_direct_path() {
+    let mut ch = DelaylandParams::default().snapshot_channel();
+    ch.delay_out = 0.;
+    let mut unit = Sde3000Channel::new(48000., 0.);
+    unit.snap_controls(&ch);
+    for i in 0..16000 {
+        ch.unigain_minus20 = (2000..10000).contains(&i);
+        let x = 0.01 * (i as f64 * 0.13).sin();
+        assert!(unit.process_sample(x, &ch).abs() < 0.012);
+    }
+}
+
+#[test]
+fn feedback_passes_follow_rm2_and_filter_loss() {
+    let measure = |feedback, filter_on, frequency: f64| {
+        let mut ch = DelaylandParams::default().snapshot_channel();
+        ch.delay_only = true;
+        ch.delay_time_ms = 100.;
+        ch.delay_out = 60.;
+        ch.feedback = feedback;
+        ch.filter_on = filter_on;
+        ch.mod_on = false;
+        let mut unit = Sde3000Channel::new(48000., 0.);
+        unit.snap_controls(&ch);
+        let mut energy = [0.; 4];
+        for i in 0..21600 {
+            let x = if i < 960 {
+                0.05 * (std::f64::consts::TAU * frequency * i as f64 / 48000.).sin()
+            } else {
+                0.
+            };
+            let y = unit.process_sample(x, &ch);
+            if i >= 2400 {
+                energy[(i - 2400) / 4800] += y * y;
+            }
+        }
+        (energy[3] / energy[0]).powf(1. / 6.)
+    };
+    for fb in [35., 60., 75., 79., 80., 81.] {
+        let gain = measure(fb, false, 1000.);
+        println!("FB {fb} gain {gain:.4}");
+        assert!((gain - feedback_panel_to_gain(fb)).abs() < 0.035);
+    }
+    assert!(measure(60., true, 8000.) < measure(60., false, 8000.) * 0.8);
+    assert!(measure(60., true, 50.) < measure(60., false, 50.) * 0.95);
 }

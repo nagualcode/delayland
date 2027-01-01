@@ -523,7 +523,21 @@ impl Sde3000Channel {
         self.out_gain_smooth += self.gain_alpha * (self.cached_out_gain - self.out_gain_smooth);
 
         // 2. UNIGAIN + INPUT ATT + Head Amp (TR120 2SC1583F)
-        let (head_out, meter_sig) = self.headamp.process(x, p.input_att_db, p.unigain_minus20);
+        // Move the two ganged pads together. A hard +24 dB step against
+        // a ramped output pad previously sent a spike through MIX and DRAM.
+        let target = if p.unigain_minus20 {
+            0.06309573444801933
+        } else {
+            1.0
+        };
+        self.unigain_out_gain += self.unigain_out_alpha * (target - self.unigain_out_gain);
+        let drive = if (target - self.unigain_out_gain).abs() < 1e-7 {
+            self.unigain_out_gain = target;
+            if p.unigain_minus20 { 24.0 } else { 0.0 }
+        } else {
+            -20.0 * self.unigain_out_gain.log10()
+        };
+        let (head_out, meter_sig) = self.headamp.process(x, p.input_att_db + drive, false);
         let m_abs = meter_sig.abs();
         if m_abs > self.last_input_peak {
             self.last_input_peak = m_abs;
@@ -616,13 +630,6 @@ impl Sde3000Channel {
         // 10. UNIGAIN ganged output pad (`SW2D/E/F`, `[SCH p. 19][MAN p. 11]`):
         // -24 dB on BOTH MIXED OUT and DELAY OUT when UNIGAIN = -20 dBm so overall
         // linear gain stays 1:1 while internal HeadAmp/ADC/LPF-1 run +24 dB hotter.
-        let target_ug_out = if p.unigain_minus20 {
-            10.0_f64.powf(-24.0 / 20.0)
-        } else {
-            1.0
-        };
-        self.unigain_out_gain += self.unigain_out_alpha * (target_ug_out - self.unigain_out_gain);
-
         (
             sanitize_f64(head_out * self.unigain_out_gain),
             sanitize_f64(dly_out * self.unigain_out_gain),

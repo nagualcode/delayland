@@ -34,6 +34,30 @@ pub struct Delayland;
 pub struct DelaylandState {
     pub dsp: DelaylandDsp,
     pub sample_rate: f64,
+    tail_frames: u32,
+}
+
+// Conservative -100 dB decay estimate with margin for passband ripple.
+// Preserve infinite tails for HOLD and near-regenerative settings.
+fn tail_estimate(params: &DelaylandParams, ch: &dsp::channel::ChannelParams, sr: f64) -> u32 {
+    if !params.power.value() {
+        return (0.005 * sr).ceil() as u32;
+    }
+    let gain = dsp::channel::feedback_panel_to_gain(ch.feedback) * 1.08;
+    if ch.hold || gain >= 1.0 {
+        return u32::MAX;
+    }
+    let passes = if gain == 0.0 {
+        1.0
+    } else {
+        1.0 + (1e-5_f64.ln() / gain.ln()).ceil()
+    };
+    let mut longest = *ch;
+    if params.output_mode.value() == params::OutputRouting::DualStereoInvCv {
+        longest.delay_time_ms =
+            (ch.delay_time_ms + f64::from(params.stereo_offset_ms.value()).max(0.)).min(1500.);
+    }
+    ((0.6 + passes * (0.002 + longest.panel_ms() * 0.001)) * sr).ceil() as u32
 }
 
 impl PluginLogic for Delayland {
@@ -48,6 +72,7 @@ impl PluginLogic for Delayland {
         state.sample_rate = config.sample_rate;
         state.dsp.reset(config.sample_rate);
         let ch = params.snapshot_channel_with_bpm(120.0);
+        state.tail_frames = tail_estimate(params, &ch, config.sample_rate);
         state.dsp.snap_controls(
             &ch,
             if params.output_mode.value() == params::OutputRouting::DualStereoInvCv {
@@ -64,8 +89,8 @@ impl PluginLogic for Delayland {
     }
 
     // HOLD and regenerative feedback can run indefinitely.
-    fn tail(_: &Self::DspState) -> u32 {
-        u32::MAX
+    fn tail(state: &Self::DspState) -> u32 {
+        state.tail_frames
     }
 
     fn process(
@@ -111,6 +136,7 @@ impl PluginLogic for Delayland {
         // sample-accurately inside the loop below.
         let mut ch_params = params.snapshot_channel_with_bpm(host_bpm);
 
+        state.tail_frames = tail_estimate(params, &ch_params, state.sample_rate);
         if let Some(0) = all_sound_off_at {
             state.dsp.all_sound_off();
         }

@@ -1,0 +1,27 @@
+name = "Night 252"
+uuid = "b7fb26ca-f61b-599a-a198-749c7d992573"
+category = "Artist Legacy"
+author = "Delayland"
+comment = "Reported 252 ms lead setting. Unreported switches assumed off."
+default = false
+
+[params]
+delay_time_ms = 252.0
+tempo_sync = false
+sync_division = 13
+feedback = 17
+delay_out = 99
+mod_rate = 0
+mod_depth = 0
+input_att_db = 0.0
+filter = false
+time_x2 = false
+delay_phase = false
+mod_on = false
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

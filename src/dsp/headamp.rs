@@ -143,7 +143,8 @@ pub fn soft_rail_tr120(x: f64) -> f64 {
     } else {
         let over = (ax - KNEE) / SPAN;
         let asym = if x > 0.0 { 1.0 } else { 0.985 };
-        let compressed = KNEE + (SPAN * asym) * over.tanh();
+        // Unit slope on both sides of the knee, even with unequal rails.
+        let compressed = KNEE + (SPAN * asym) * (over / asym).tanh();
         if x >= 0.0 { compressed } else { -compressed }
     }
 }

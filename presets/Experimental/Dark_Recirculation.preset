@@ -1,0 +1,27 @@
+name = "Dark Recirculation"
+uuid = "e0111fc5-19ae-5d81-8576-cf409b170f93"
+category = "Experimental"
+author = "Delayland"
+comment = "Narrow bandwidth and repeated loop filtering below unity."
+default = false
+
+[params]
+delay_time_ms = 265.0
+tempo_sync = false
+sync_division = 13
+feedback = 72
+delay_out = 30
+mod_rate = 9
+mod_depth = 3
+input_att_db = 0.0
+filter = true
+time_x2 = true
+delay_phase = false
+mod_on = true
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

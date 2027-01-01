@@ -10,6 +10,14 @@
 
 Phases 1–3 have working implementations. Phase 4 focuses on regenerative decay, dynamic range, pitch and host verification. See [current status](../README.md#engineering-roadmap) and [measured results](CALIBRATION.md). The tables below preserve the original design hypotheses and acceptance goals.
 
+## Phase 4 engineering log · v0.2.0
+
+- The audio path now moves both UNIGAIN pads together. The detector voltage never falls below the instantaneous rectified input. The negative headroom knee has continuous slope. The idle LFO keeps the same CV time constant when the engine resumes oversampling.
+- Host tail estimates include the slowest channel, a 100 dB target and 8% loop gain margin. HOLD and near-unity feedback retain the infinite sentinel. Verify automated changes on DAWs that cache tail length at initialization.
+- A four-return bench test checks 1 kHz regeneration and the loss at 50 Hz and 8 kHz when FILTER is active. It tests internal consistency. Measuring actual RM-2 taper and level-dependent saturation remains open.
+- Night 252 uses the reported 252 ms, FB 17, OUT 99, DEPTH 0 setting from local session notes. Sustain 1500 approximates a 20–30 second sustain with FB 58. Its gain is inferred. Twin 400 800 and Wide Doubler explore paired clocks. Slow Orbit recreates the second video's sweep. Dark Recirculation exercises repeated filtering in ×2. These are interpretations, separate from the original eight memories.
+- Next bench session should prioritize synchronized dry and wet recordings at several levels. Extract return-by-return spectrum, polarity, peak range transitions and modulation phase before changing static slopes. Repeat at 44.1, 48 and 96 kHz and record blind listening results.
+
 ## 1. Exactness Map (Mapa de Exatidão)
 
 | Subsystem | Category | Evidence / Numbers | Status & Next Action |
