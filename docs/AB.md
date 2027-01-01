@@ -38,6 +38,8 @@ Nos VST3 compilados, usamos 250 ms de ruído independente por canal, desvio padr
 | 176,4 | 256 | −58,54 | −79,57 |
 | 192 | 1024 | −60,67 | −82,01 |
 
+Uma varredura adicional fora dos quatro presets testou tempos de 97, 283, 500 e 1000 ms, com FEEDBACK 0, 25, 45, 60 e 80. Em cada combinação, três segundos de ruído independente por canal foram comparados a 48 kHz, bloco de 128, em Delay Only; ambos os plugins confirmaram a leitura exata dos parâmetros. Os 20 pares passaram o limite de −48 dB, com resíduos de −50,62 a −53,62 dB. A transferência identificada generaliza nesses tempos e níveis de feedback em pequeno sinal; modulação, FILTER, ×2 e comportamento não linear de cauda continuam fora deste resultado.
+
 ## Reprodução
 
 Em macOS com o NA local, Python 3.11+, Pedalboard, NumPy e SciPy, execute na raiz. A opção de exportação grava os quatro estados locais do NA e os recarrega em instâncias novas. O script confere todos os parâmetros porque o NA pode serializar valores antigos no host sem janela.
@@ -47,6 +49,7 @@ cargo build --release --bin delayland-render
 python3 tools/compare_reference_proxy.py --tone-sweep
 cargo truce build --vst3
 python3 tools/check_reference_vst.py --export "$HOME/Music/Delayland AB/NA Delay3000"
+python3 tools/check_reference_vst.py --parameter-sweep
 ```
 
 Os pares WAV ficam em `target/reference-captures`. Apenas para refazer a identificação, `python3 tools/identify_vintage.py` regenera `src/dsp/vintage_data.rs` antes da compilação.

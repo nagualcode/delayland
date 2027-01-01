@@ -15,6 +15,13 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument(
     "--export", type=pathlib.Path, help="write matching local NA .vstpreset files"
 )
+parser.add_argument(
+    "--parameter-sweep",
+    action="store_true",
+    help=(
+        "also compare delay-time and feedback settings outside the four factory presets"
+    ),
+)
 args = parser.parse_args()
 root = pathlib.Path("/Applications/Nembrini Audio/Presets/NA Delay3000")
 model = load_plugin("target/bundles/Delayland.vst3")
@@ -113,4 +120,62 @@ for slot, filename in PRESETS:
                 )
             print(
                 slot, sr, block, "wet" if wet else "mix", *(round(e, 2) for e in errors)
+            )
+
+if args.parameter_sweep:
+    sr, block = 48000, 128
+    for time in (97, 283, 500, 1000):
+        for feedback in (0, 25, 45, 60, 80):
+            frames = 3 * sr
+            x = np.zeros((2, frames), np.float32)
+            x[:, 64 : 64 + sr // 4] = rng.normal(0, 0.13, (2, sr // 4))
+
+            proxy.parameters["time_ms"].raw_value = time / 3000
+            proxy.feedback = feedback
+            proxy.mix = 100
+            if float(proxy.time_ms) != time or float(proxy.feedback) != feedback:
+                raise RuntimeError(
+                    f"NA parameter readback failed at {time} ms, FB={feedback}"
+                )
+
+            model.parameters["delay_time_ms"].raw_value = (time / 1500) ** 0.35
+            model.feedback = feedback
+            if (
+                float(model.delay_time_ms) != time
+                or float(model.feedback) != feedback
+            ):
+                raise RuntimeError(
+                    f"Delayland parameter readback failed at {time} ms, FB={feedback}"
+                )
+            model.delay_out = 60
+            model.modulation = False
+            model.mod_depth = 0
+            model.filter = False
+            model.delay_phase = False
+            model.feedback_phase = False
+            model.time_x2 = False
+            model.hold = False
+            model.tempo_sync = False
+            model.vintage_reference = True
+            model.bypass = False
+            model.output_mode = "Delay Only"
+            model.parameters["stereo_time_offset_ms"].raw_value = 0.5
+
+            def render(p):
+                p.process(np.zeros_like(x), sr, buffer_size=block, reset=True)
+                return p.process(x, sr, buffer_size=block, reset=False)
+
+            a, b = render(proxy), render(model)
+            errors = [
+                db(np.linalg.norm(u - v) / np.linalg.norm(u)) for u, v in zip(a, b)
+            ]
+            if max(errors) > -48:
+                raise RuntimeError(
+                    f"parameter sweep {time} ms FB={feedback} residuals {errors}"
+                )
+            print(
+                "sweep",
+                f"{time} ms",
+                f"FB={feedback}",
+                *(round(e, 2) for e in errors),
             )
