@@ -1,8 +1,8 @@
 name = "Stereo Space Echo"
-uuid = "7f5c2d94-1e83-4a62-b10e-5d94a8c32068"
+uuid = "311d20f1-8803-50df-9d03-27ed3e40c8a0"
 category = "Classic Delays"
 author = "Delayland"
-comment = "Stereo Space Echo: 283 ms, feedback 48, dual stereo offset 68 ms."
+comment = "283 ms"
 default = false
 
 [params]

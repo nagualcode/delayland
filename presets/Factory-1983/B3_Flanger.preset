@@ -1,27 +1,27 @@
-name = "A-4 Flanging"
-uuid = "54a4b463-c585-53c4-98b8-4ceec62133bb"
+name = "B-3 Flanger"
+uuid = "8de04458-f4e9-51e0-bef1-df013b6c4ab0"
 category = "1983 Factory"
-author = "Roland SDE-3000 (1983)"
-comment = "1983 memory. 3.2 ms jet sweep"
+author = "Delayland"
+comment = "1983 manual #7: 2.5 ms"
 default = false
 
 [params]
-delay_time_ms = 3.2
+delay_time_ms = 2.5
 tempo_sync = false
 sync_division = 13
 feedback = 68
 delay_out = 60
-mod_rate = 18
-mod_depth = 72
+mod_rate = 35
+mod_depth = 99
 input_att_db = 0.0
-filter = false
+filter = true
 time_x2 = false
-delay_phase = false
+delay_phase = true
 mod_on = true
 feedback_phase = true
 hold = false
 unigain = 0
 time_expand = 1.0
 output_mode = 0
-stereo_offset_ms = 0.5
+stereo_offset_ms = 0.0
 bypass = false

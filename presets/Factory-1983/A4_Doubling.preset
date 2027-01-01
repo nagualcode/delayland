@@ -1,0 +1,27 @@
+name = "A-4 Doubling"
+uuid = "6dafc1b7-7e89-560b-89b7-b80683f553f0"
+category = "1983 Factory"
+author = "Delayland"
+comment = "1983 manual #4: 70 ms"
+default = false
+
+[params]
+delay_time_ms = 70.0
+tempo_sync = false
+sync_division = 11
+feedback = 12
+delay_out = 50
+mod_rate = 68
+mod_depth = 0
+input_att_db = 0.0
+filter = false
+time_x2 = false
+delay_phase = true
+mod_on = false
+feedback_phase = true
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

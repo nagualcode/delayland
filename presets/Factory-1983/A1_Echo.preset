@@ -1,22 +1,22 @@
 name = "A-1 Echo"
-uuid = "3eff156f-5dcf-5dad-a0c2-a8f3c67b20b6"
+uuid = "b6fe102e-99ac-50e2-b569-e514fe55d6af"
 category = "1983 Factory"
-author = "Roland SDE-3000 (1983)"
-comment = "1983 factory memory. Warm 300 ms echo."
+author = "Delayland"
+comment = "1983 manual #1: 250 ms"
 default = true
 
 [params]
-delay_time_ms = 300.0
+delay_time_ms = 250.0
 tempo_sync = false
 sync_division = 5
 feedback = 35
-delay_out = 60
-mod_rate = 25
-mod_depth = 30
+delay_out = 30
+mod_rate = 40
+mod_depth = 5
 input_att_db = 0.0
-filter = false
+filter = true
 time_x2 = false
-delay_phase = false
+delay_phase = true
 mod_on = true
 feedback_phase = false
 hold = false

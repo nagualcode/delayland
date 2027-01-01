@@ -1,8 +1,8 @@
 name = "Vintage Stereo"
-uuid = "4a2e8c1b-7d91-4f05-9c3a-8e62b5d14079"
+uuid = "f4cec903-17a2-514d-8300-7fcccdc7eb51"
 category = "Classic Delays"
 author = "Delayland"
-comment = "Vintage Stereo: 500 ms, feedback 45, dual stereo offset 79 ms."
+comment = "500 ms"
 default = false
 
 [params]

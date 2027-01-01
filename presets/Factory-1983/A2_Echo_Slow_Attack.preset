@@ -1,18 +1,18 @@
-name = "B-2 Slapback"
-uuid = "fbdd4f34-be05-57b0-befe-b3653fdcd250"
+name = "A-2 Echo Slow Attack"
+uuid = "086b3882-9907-5645-af3f-08bc45b34bbe"
 category = "1983 Factory"
-author = "Roland SDE-3000 (1983)"
-comment = "1983 memory. 115 ms filtered slapback echo."
+author = "Delayland"
+comment = "1983 manual #2: 300 ms"
 default = false
 
 [params]
-delay_time_ms = 115.0
+delay_time_ms = 300.0
 tempo_sync = false
-sync_division = 11
-feedback = 18
-delay_out = 58
-mod_rate = 10
-mod_depth = 10
+sync_division = 5
+feedback = 55
+delay_out = 45
+mod_rate = 0
+mod_depth = 0
 input_att_db = 0.0
 filter = true
 time_x2 = false

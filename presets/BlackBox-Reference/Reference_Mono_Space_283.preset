@@ -1,8 +1,8 @@
 name = "Mono Space Echo"
-uuid = "0b5639f0-36df-4e29-9c95-a2ed10a0d21a"
-category = "Black-box Reference"
-author = "Delayland black-box transfer"
-comment = "NA Delay3000 Mono Space Echo: 283 ms, feedback 48. Mix 50; added effects disabled."
+uuid = "b656c59d-ba1b-5e5a-ac4a-090a523dc133"
+category = "Classic Delays"
+author = "Delayland"
+comment = "283 ms"
 default = false
 
 [params]

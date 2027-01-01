@@ -1,23 +1,23 @@
 name = "B-4 Sound On Sound"
-uuid = "79be6ec9-9de3-552d-bc18-b4060f7b961c"
+uuid = "f71ecf38-2b13-5058-8522-aa3a382c313d"
 category = "1983 Factory"
-author = "Roland SDE-3000 (1983)"
-comment = "1983 memory. 2400 ms TIME x2 long loop."
+author = "Delayland"
+comment = "1983 manual #8: 3000 ms (TIME x2)"
 default = false
 
 [params]
-delay_time_ms = 1200.0
+delay_time_ms = 1500.0
 tempo_sync = false
 sync_division = 0
-feedback = 76
-delay_out = 60
-mod_rate = 12
-mod_depth = 16
+feedback = 0
+delay_out = 45
+mod_rate = 0
+mod_depth = 0
 input_att_db = 0.0
-filter = true
+filter = false
 time_x2 = true
 delay_phase = false
-mod_on = true
+mod_on = false
 feedback_phase = false
 hold = false
 unigain = 0

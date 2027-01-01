@@ -1,8 +1,8 @@
 name = "Vintage Mono"
-uuid = "9c89dd07-3e84-4b13-986a-3bd3be22565c"
-category = "Black-box Reference"
-author = "Delayland black-box transfer"
-comment = "NA Delay3000 Vintage Mono: 500 ms, feedback 45. Mix 50; added effects disabled."
+uuid = "e6203e94-0e58-5312-84e7-60fc7722cdc6"
+category = "Classic Delays"
+author = "Delayland"
+comment = "500 ms"
 default = false
 
 [params]

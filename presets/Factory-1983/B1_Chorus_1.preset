@@ -1,27 +1,27 @@
-name = "A-2 Vocal Doubling"
-uuid = "fd38f7e2-22b0-5ba4-ac01-c6d393749d8c"
+name = "B-1 Chorus 1"
+uuid = "0f1a074d-5f52-5e32-abbb-47d3ccd40b92"
 category = "1983 Factory"
-author = "Roland SDE-3000 (1983)"
-comment = "1983 memory. 19 ms lead thickening"
+author = "Delayland"
+comment = "1983 manual #5: 26 ms"
 default = false
 
 [params]
-delay_time_ms = 19.0
+delay_time_ms = 26.0
 tempo_sync = false
 sync_division = 11
 feedback = 0
-delay_out = 55
-mod_rate = 14
-mod_depth = 22
+delay_out = 60
+mod_rate = 40
+mod_depth = 99
 input_att_db = 0.0
 filter = true
 time_x2 = false
-delay_phase = false
+delay_phase = true
 mod_on = true
 feedback_phase = false
 hold = false
 unigain = 0
 time_expand = 1.0
 output_mode = 0
-stereo_offset_ms = 4.0
+stereo_offset_ms = 0.0
 bypass = false

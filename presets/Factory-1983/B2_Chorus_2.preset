@@ -1,0 +1,27 @@
+name = "B-2 Chorus 2"
+uuid = "63a641be-5e2c-5ce6-aafa-8b2f4d9134e6"
+category = "1983 Factory"
+author = "Delayland"
+comment = "1983 manual #6: 25 ms"
+default = false
+
+[params]
+delay_time_ms = 25.0
+tempo_sync = false
+sync_division = 11
+feedback = 40
+delay_out = 60
+mod_rate = 75
+mod_depth = 30
+input_att_db = 0.0
+filter = true
+time_x2 = false
+delay_phase = true
+mod_on = true
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

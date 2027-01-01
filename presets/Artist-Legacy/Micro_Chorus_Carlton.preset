@@ -1,8 +1,8 @@
 name = "Micro Chorus Carlton"
-uuid = "8f31c609-2a5d-4b74-9e80-3c4d7a152f94"
+uuid = "4bc1a64f-dbf1-5c33-99f8-e77019a13553"
 category = "Artist Legacy"
 author = "Delayland"
-comment = "Clean 14/23 ms studio guitar micro-chorus inspired by Larry Carlton."
+comment = "Clean 14/23 ms studio guitar widener with FILTER."
 default = false
 
 [params]
@@ -12,7 +12,7 @@ sync_division = 11
 feedback = 8
 delay_out = 54
 mod_rate = 14
-mod_depth = 28
+mod_depth = 24
 input_att_db = 0.0
 filter = true
 time_x2 = false

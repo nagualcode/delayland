@@ -1,8 +1,8 @@
 name = "Fusion Stereo Metheny"
-uuid = "5d902b41-3e76-4c18-a45d-81b7f2c90e13"
+uuid = "e93dbb14-f9a3-5d03-bae6-96458b8aa44b"
 category = "Artist Legacy"
 author = "Delayland"
-comment = "Wide 16/28 ms dual-unit fusion chorus/echo halo inspired by Pat Metheny."
+comment = "Wide 16/28 ms dual-unit fusion chorus/echo halo."
 default = false
 
 [params]
@@ -12,7 +12,7 @@ sync_division = 11
 feedback = 10
 delay_out = 58
 mod_rate = 18
-mod_depth = 42
+mod_depth = 38
 input_att_db = 0.0
 filter = true
 time_x2 = false

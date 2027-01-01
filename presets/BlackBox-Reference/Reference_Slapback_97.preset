@@ -1,8 +1,8 @@
 name = "Slapback Delay 01"
-uuid = "49fe7dd9-7ea4-45b0-8d75-fdc02ef88d4c"
-category = "Black-box Reference"
-author = "Delayland black-box transfer"
-comment = "NA Delay3000 Slapback Delay 01: 97 ms, feedback 0. Mix 50; added effects disabled."
+uuid = "b78e797e-69de-5ee0-990a-1c9953763f11"
+category = "Classic Delays"
+author = "Delayland"
+comment = "97 ms"
 default = false
 
 [params]

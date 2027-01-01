@@ -1,0 +1,27 @@
+name = "A-3 Weak Echo"
+uuid = "f0d9e582-056f-5090-beb8-e31665a88385"
+category = "1983 Factory"
+author = "Delayland"
+comment = "1983 manual #3: 160 ms"
+default = false
+
+[params]
+delay_time_ms = 160.0
+tempo_sync = false
+sync_division = 8
+feedback = 55
+delay_out = 10
+mod_rate = 34
+mod_depth = 12
+input_att_db = 0.0
+filter = true
+time_x2 = false
+delay_phase = false
+mod_on = true
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false
