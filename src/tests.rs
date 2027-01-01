@@ -438,8 +438,8 @@ fn every_preset_parses_sounds_and_stays_bounded() {
         }
     }
     assert!(
-        files.len() >= 28,
-        "expected >= 28 preset files, found {}",
+        files.len() >= 14,
+        "expected >= 14 preset files, found {}",
         files.len()
     );
 
@@ -549,15 +549,17 @@ fn black_box_presets_only_enable_sde_compatible_controls() {
         .iter()
         .filter(|mem| mem.category == PresetCategory::BlackBoxReference)
         .collect();
-    assert_eq!(proxy.len(), 4);
+    assert_eq!(proxy.len(), 6);
 
     let expected = [
-        ("REF-1", 500.0, 45),
-        ("REF-2", 283.0, 48),
-        ("REF-3", 97.0, 0),
-        ("REF-4", 107.0, 0),
+        ("REF-1", 500.0, 45, 0.0),
+        ("REF-2", 500.0, 45, 79.0),
+        ("REF-3", 283.0, 48, 0.0),
+        ("REF-4", 283.0, 48, 68.0),
+        ("REF-5", 97.0, 0, 0.0),
+        ("REF-6", 107.0, 0, 0.0),
     ];
-    for (mem, (slot, time_ms, feedback)) in proxy.iter().zip(expected) {
+    for (mem, (slot, time_ms, feedback, offset_ms)) in proxy.iter().zip(expected) {
         assert_eq!(mem.slot, slot);
         assert_eq!(mem.delay_time_ms, time_ms);
         assert_eq!(mem.feedback, feedback);
@@ -571,7 +573,7 @@ fn black_box_presets_only_enable_sde_compatible_controls() {
         assert!(!mem.feedback_phase);
         assert!(!mem.hold);
         assert_eq!(mem.time_expand, 1.0);
-        assert_eq!(mem.stereo_offset_ms, 0.0);
+        assert_eq!(mem.stereo_offset_ms, offset_ms);
     }
 }
 
@@ -1029,9 +1031,9 @@ fn render_ui_screenshot() {
     };
 
     let cases = [
-        ("dub_ariwa", 8usize, LightMode::Papel, false), // Ariwa Mad Professor (SDE-3000 main, Papel, SYNC 1/8D)
-        ("rock_evh", 13usize, LightMode::Noite, false), // EVH 5150 WDW (SDE-3000 main, Noite, Dual INV CV)
-        ("preset_grid", 8usize, LightMode::Cor, true),  // On-demand 24-preset grid (Cor light)
+        ("factory_a1", 0usize, LightMode::Papel, false),
+        ("classic_stereo", 9usize, LightMode::Noite, false),
+        ("preset_grid", 8usize, LightMode::Cor, true),
     ];
 
     for (tag, idx, light, grid_open) in cases {

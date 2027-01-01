@@ -18,8 +18,8 @@ use truce_core::editor::PluginContext;
 use crate::factory::PresetCategory;
 use crate::params::DelaylandParams;
 use crate::ui::look::{
-    INK_AMARELO, INK_AZUL, INK_CEU, INK_LARANJA, INK_PAPEL, INK_TINTA, INK_VERDE, INK_VERMELHO,
-    INK_VIOLETA, Scheme, font_bold, font_reg, mix, rgb,
+    INK_AMARELO, INK_CEU, INK_LARANJA, INK_PAPEL, INK_TINTA, INK_VERDE, INK_VERMELHO, Scheme,
+    font_bold, font_reg, mix, rgb,
 };
 
 /// Which Kandinsky geometric form renders a `forma-valor` control.
@@ -670,14 +670,9 @@ pub fn draw_preset_sign(p: &egui::Painter, rect: Rect, cat: PresetCategory, vari
     let (bg_hex, _) = cat.stage_and_panel_hex();
     let bg = rgb(bg_hex);
     let ink = rgb(INK_TINTA);
-    let paper = rgb(INK_PAPEL);
     let accent = match cat {
         PresetCategory::Factory1983 => rgb(INK_LARANJA),
         PresetCategory::BlackBoxReference => rgb(INK_CEU),
-        PresetCategory::DubAriwa => rgb(INK_VERMELHO),
-        PresetCategory::RockGuitar => rgb(INK_VIOLETA),
-        PresetCategory::PopStudio => rgb(INK_AZUL),
-        PresetCategory::AmbientRack => rgb(INK_AMARELO),
     };
 
     p.rect_filled(rect, CornerRadius::ZERO, bg);
@@ -748,69 +743,6 @@ pub fn draw_preset_sign(p: &egui::Painter, rect: Rect, cat: PresetCategory, vari
         (PresetCategory::BlackBoxReference, _) => {
             p.rect_filled(rect.shrink(3.0), CornerRadius::ZERO, ink);
             p.circle_filled(c, s * 0.2, accent);
-        }
-        (PresetCategory::DubAriwa, 0 | 2) => {
-            // Progressive scaled echo bars (`faixa.progressiva`)
-            for k in 0..3 {
-                let x = rect.left() + 3.0 + k as f32 * (s * 0.28);
-                let h = s * (0.76 - 0.18 * k as f32);
-                let r = Rect::from_min_size(
-                    Pos2::new(x, rect.bottom() - h - 2.0),
-                    Vec2::new(s * 0.20, h),
-                );
-                p.rect_filled(r, CornerRadius::ZERO, if k == 0 { ink } else { paper });
-            }
-        }
-        (PresetCategory::DubAriwa, _) => {
-            // Runaway red core inside black square
-            p.rect_filled(rect.shrink(3.0), CornerRadius::ZERO, ink);
-            p.circle_filled(c, s * 0.24, accent);
-        }
-        (PresetCategory::RockGuitar, 0 | 2) => {
-            // Dual offset squares (EVH / Dual WDW)
-            let q = s * 0.48;
-            p.rect_filled(
-                Rect::from_min_size(rect.min + Vec2::splat(2.0), Vec2::splat(q)),
-                CornerRadius::ZERO,
-                ink,
-            );
-            p.rect_filled(
-                Rect::from_min_size(rect.max - Vec2::splat(q + 2.0), Vec2::splat(q)),
-                CornerRadius::ZERO,
-                accent,
-            );
-        }
-        (PresetCategory::RockGuitar, _) => {
-            // Dotted-eighth chevron / triangle
-            p.add(Shape::convex_polygon(
-                vec![
-                    rect.left_top() + Vec2::new(2.0, 2.0),
-                    Pos2::new(rect.right() - 2.0, c.y),
-                    rect.left_bottom() + Vec2::new(2.0, -2.0),
-                ],
-                ink,
-                Stroke::NONE,
-            ));
-            p.circle_filled(Pos2::new(rect.right() - 4.5, c.y), 2.5, accent);
-        }
-        (PresetCategory::PopStudio, _) => {
-            // Mirrored semicircles (studio stereo)
-            p.circle_filled(c, s * 0.36, accent);
-            p.rect_filled(
-                Rect::from_min_max(
-                    Pos2::new(c.x, rect.top() + 2.0),
-                    rect.max - Vec2::splat(2.0),
-                ),
-                CornerRadius::ZERO,
-                paper,
-            );
-            p.circle_filled(Pos2::new(c.x + 2.0, c.y), s * 0.16, ink);
-        }
-        (PresetCategory::AmbientRack, _) => {
-            // Orbit ring + comet (`orbita.cometa`)
-            p.circle_stroke(c, s * 0.32, Stroke::new(2.2_f32, paper));
-            p.circle_filled(Pos2::new(c.x + s * 0.22, c.y - s * 0.22), s * 0.15, accent);
-            p.circle_filled(c, s * 0.12, ink);
         }
     }
 }

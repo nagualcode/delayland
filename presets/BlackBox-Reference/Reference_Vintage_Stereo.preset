@@ -1,0 +1,27 @@
+name = "Vintage Stereo"
+uuid = "4a2e8c1b-7d91-4f05-9c3a-8e62b5d14079"
+category = "Classic Delays"
+author = "Delayland"
+comment = "Vintage Stereo: 500 ms, feedback 45, dual stereo offset 79 ms."
+default = false
+
+[params]
+delay_time_ms = 500.0
+tempo_sync = false
+sync_division = 5
+feedback = 45
+delay_out = 60
+mod_rate = 0
+mod_depth = 0
+input_att_db = 0.0
+filter = false
+time_x2 = false
+delay_phase = false
+mod_on = false
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 2
+stereo_offset_ms = 79.0
+bypass = false
