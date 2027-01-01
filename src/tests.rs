@@ -927,6 +927,19 @@ fn unipolar_modulation_only_shortens_delay() {
         "expected ~1.5x max VCO sweep at DEPTH=99, got {:.3}x",
         max_fs / NOMINAL_FS_X1
     );
+
+    // Verify linear DEPTH=50 midpoint (`[SCH p. 12]`: DEPTH 50 -> 0..-3 V -> ~1.25x VCO)
+    let mut vco_mid = VcoLfo::new(sr, 0.0);
+    let mut mid_max = 0.0f64;
+    for _ in 0..96_000 {
+        let (fs, _) = vco_mid.step(60.0, 50.0, true, false, false, 1.0, sr);
+        mid_max = mid_max.max(fs);
+    }
+    let mid_ratio = mid_max / NOMINAL_FS_X1;
+    assert!(
+        (mid_ratio - 1.2525).abs() < 0.02,
+        "expected linear DEPTH=50 midpoint ~1.25x VCO (`[SCH p. 12]`), got {mid_ratio:.4}x"
+    );
 }
 
 #[test]
@@ -1030,16 +1043,25 @@ fn unigain_minus20_increases_headamp_drive() {
     ch_p4.snap_controls(&p4);
     ch_m20.snap_controls(&m20);
 
+    // 1. Small signal (-34 dBFS = 0.02): true UNIGAIN maintains ~1:1 unity output
+    //    while internal HeadAmp input peak is +24 dB (~15.85x) hotter (`[SCH p. 19]`)!
     let mut peak_p4 = 0.0f64;
     let mut peak_m20 = 0.0f64;
     for i in 0..400 {
-        let s = (core::f64::consts::TAU * 500.0 * (i as f64) / 48_000.0).sin() * 0.05;
+        let s = (core::f64::consts::TAU * 500.0 * (i as f64) / 48_000.0).sin() * 0.02;
         peak_p4 = peak_p4.max(ch_p4.process_sample(s, &p4).abs());
         peak_m20 = peak_m20.max(ch_m20.process_sample(s, &m20).abs());
     }
+    let ratio = peak_m20 / peak_p4;
     assert!(
-        peak_m20 > peak_p4 * 4.0,
-        "UNIGAIN -20 dBm should boost head-amp gain significantly: p4={peak_p4}, m20={peak_m20}"
+        (ratio - 1.0).abs() < 0.06,
+        "UNIGAIN -20 dBm should keep 1:1 unity gain on small signals: ratio={ratio:.4}"
+    );
+    assert!(
+        ch_m20.last_input_peak > ch_p4.last_input_peak * 12.0,
+        "UNIGAIN -20 dBm should drive internal headamp ~+24 dB hotter: p4={}, m20={}",
+        ch_p4.last_input_peak,
+        ch_m20.last_input_peak
     );
 }
 

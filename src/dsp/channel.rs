@@ -152,6 +152,10 @@ pub struct Sde3000Channel {
     /// Feedback return state (1 internal tick delay around the analog loop).
     fb_state: f64,
 
+    /// Click-free `UNIGAIN` output attenuator (`SW2D/E/F`: `1.0` in `+4 dBm`, `-24 dB` in `-20 dBm`).
+    unigain_out_gain: f64,
+    unigain_out_alpha: f64,
+
     /// Click-free crossfade for `TIME ×2` LPF switching (`0.0` = ×1, `1.0` = ×2).
     x2_mix: f64,
     x2_step: f64,
@@ -226,6 +230,8 @@ impl Sde3000Channel {
             zoh_curr: 0.0,
             zoh_prev: 0.0,
             fb_state: 0.0,
+            unigain_out_gain: 1.0,
+            unigain_out_alpha: 0.002,
             x2_mix: 0.0,
             x2_step: 1.0 / 960.0,
             dly_phase: AnalogPhaseInverter::new_delay_phase(96_000.0),
@@ -289,6 +295,7 @@ impl Sde3000Channel {
         self.dly_phase.reset(self.internal_sr, 23_405.0, 2.5);
         self.fb_phase.reset(self.internal_sr, 48_229.0, 3.4);
         self.gain_alpha = 1.0 - (-1.0 / (0.004 * self.internal_sr)).exp();
+        self.unigain_out_alpha = self.gain_alpha;
         self.tap_xfade_step = 1.0 / (0.012 * NOMINAL_FS_X1);
 
         self.clear_audio_memory();
@@ -334,6 +341,11 @@ impl Sde3000Channel {
         self.fb_phase.snap(p.feedback_phase_inv);
         self.fb_gain_smooth = feedback_panel_to_gain(p.feedback);
         self.out_gain_smooth = delay_out_panel_to_gain(p.delay_out);
+        self.unigain_out_gain = if p.unigain_minus20 {
+            10.0_f64.powf(-24.0 / 20.0)
+        } else {
+            1.0
+        };
         let target_samples = Self::delay_ms_to_dram_samples(p.delay_time_ms);
         self.active_delay_samples = target_samples;
         self.old_delay_samples = target_samples;
@@ -582,7 +594,20 @@ impl Sde3000Channel {
         let dly_raw = dly_phased * self.out_gain_smooth;
         let dly_out = self.emph_filter.process_delay_out_lf_filter(dly_raw);
 
-        (head_out, sanitize_f64(dly_out))
+        // 10. UNIGAIN ganged output pad (`SW2D/E/F`, `[SCH p. 19][MAN p. 11]`):
+        // -24 dB on BOTH MIXED OUT and DELAY OUT when UNIGAIN = -20 dBm so overall
+        // linear gain stays 1:1 while internal HeadAmp/ADC/LPF-1 run +24 dB hotter.
+        let target_ug_out = if p.unigain_minus20 {
+            10.0_f64.powf(-24.0 / 20.0)
+        } else {
+            1.0
+        };
+        self.unigain_out_gain += self.unigain_out_alpha * (target_ug_out - self.unigain_out_gain);
+
+        (
+            sanitize_f64(head_out * self.unigain_out_gain),
+            sanitize_f64(dly_out * self.unigain_out_gain),
+        )
     }
 
     /// Execute one hardware DRAM VCO clock strobe:

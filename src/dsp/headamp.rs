@@ -102,10 +102,15 @@ impl HeadAmp {
         }
     }
 
-    /// Process input through `UNIGAIN` + `INPUT ATT` + `TR120` head amp.
+    /// Process input through `UNIGAIN` (`SW2A/B`) + `INPUT ATT` + `TR120` head amp.
+    ///
+    /// `[SCH p. 19][MAN p. 11]`: switching `UNIGAIN` to `-20 dBm` increases input
+    /// sensitivity by `+24 dB` (`+4 dBm` -> `-20 dBm`), paired with `-24 dB` output
+    /// attenuation (`SW2D/E/F`) in `Sde3000Channel` so linear signals maintain 1:1
+    /// unity gain while hot signals drive `TR120`/`TR121` and `LPF-1` harder.
     #[inline]
     pub fn process(&mut self, x: f64, input_att_db: f64, unigain_minus20: bool) -> (f64, f64) {
-        let total_db = input_att_db + if unigain_minus20 { 18.0 } else { 0.0 };
+        let total_db = input_att_db + if unigain_minus20 { 24.0 } else { 0.0 };
         self.update_gain_pole(total_db);
 
         let mut y = x * self.cached_lin_gain;

@@ -126,11 +126,11 @@ impl VcoLfo {
         let raw_tri = self.triangle_unipolar();
         let tri = if invert_cv { 1.0 - raw_tri } else { raw_tri };
 
-        // Depth taper: subtle audio/log curve matching RM potentiometer on IC48
+        // Linear depth law (`[SCH p. 12]` IC48 BA662A + RM-8):
+        // DEPTH = 50 -> 0..-3 V (midpoint 1.25x VCO), DEPTH = 99 -> 0..-6 V (1.50x VCO).
         let d_norm = depth.clamp(0.0, 99.0) * (1.0 / 99.0);
-        let d_shaped = d_norm * (0.25 + 0.75 * d_norm);
 
-        let target_cv = if mod_on { d_shaped * tri } else { 0.0 };
+        let target_cv = if mod_on { d_norm * tri } else { 0.0 };
         self.smoothed_mod_cv += self.cv_alpha * (target_cv - self.smoothed_mod_cv);
 
         let target_expand = time_expand.clamp(1.0, 1.5);

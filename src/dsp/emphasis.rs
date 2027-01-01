@@ -34,8 +34,9 @@ pub const FILTER_TR76_FZ_HZ: f64 = 19.34;
 /// `TR76` DC shelf gain (`-9.9 dB` = `19.34 / 60.47 = 0.3198`).
 pub const FILTER_TR76_DC_GAIN: f64 = FILTER_TR76_FZ_HZ / FILTER_TR76_FP_HZ;
 
-/// `TR44` feedback-return 1st-order HPF cutoff (`C84 = 0.47 µF`, `[SCH]`).
-pub const FILTER_TR44_HPF_HZ: f64 = 48.4;
+/// `TR44` feedback-return 1st-order HPF cutoff (`C84 = 0.47 µF`, `R381 = 10 kΩ`,
+/// `[SCH p. 19][MEASURED]` -> `-0.47 dB @ 100 Hz` per repeat vs `-0.50 dB` Convology).
+pub const FILTER_TR44_HPF_HZ: f64 = 33.86;
 
 /// Hardware ablation flag for Pre/De-emphasis loop.
 pub const ENABLE_EMPHASIS: bool = true;
