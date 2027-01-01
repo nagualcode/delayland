@@ -1,0 +1,27 @@
+name = "Analog Phase Flange"
+uuid = "2b74e918-6c0f-4a53-b912-7e38d4c61a05"
+category = "Artist Legacy"
+author = "Delayland"
+comment = "Discrete TR43/TR78 analog phase inverters in rich jet comb flanging."
+default = false
+
+[params]
+delay_time_ms = 3.6
+tempo_sync = false
+sync_division = 13
+feedback = 72
+delay_out = 60
+mod_rate = 16
+mod_depth = 76
+input_att_db = 0.0
+filter = false
+time_x2 = false
+delay_phase = true
+mod_on = true
+feedback_phase = true
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

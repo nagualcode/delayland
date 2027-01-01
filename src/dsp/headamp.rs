@@ -17,13 +17,14 @@ use crate::dsp::biquad::Biquad;
 /// Hardware ablation flag: enable discrete `TR120`/`TR121` analog saturation.
 pub const ENABLE_HEADAMP_SATURATION: bool = true;
 
-/// Hardware ablation flag: enable `C8/R6` (19.4 Hz) and `C9/VR1` ultrasonic pole.
+/// Hardware ablation flag: enable `C8/R6` (19.4 Hz), bootstrap LF warmth, and `C9/VR1` ultrasonic pole.
 pub const ENABLE_HEADAMP_FR: bool = true;
 
 #[derive(Clone, Debug)]
 pub struct HeadAmp {
     sr: f64,
     coupling_hpf: Biquad,
+    bootstrap_lf: Biquad,
     miller_lpf: Biquad,
     miller_active: bool,
     last_gain_db: f64,
@@ -42,6 +43,7 @@ impl HeadAmp {
         let mut s = Self {
             sr,
             coupling_hpf: Biquad::bypass(),
+            bootstrap_lf: Biquad::bypass(),
             miller_lpf: Biquad::bypass(),
             miller_active: false,
             last_gain_db: f64::NAN,
@@ -56,10 +58,14 @@ impl HeadAmp {
         // Input DC coupling C1 = 10 uF into 47 kOhm -> sub-Hz (~0.34 Hz; 1.5 Hz
         // blocks DC while remaining <0.02 dB flat at 20 Hz, matching SDE_IR_off_off.wav!).
         self.coupling_hpf = Biquad::from_analog_1st_hpf(sr, 1.5);
+        // Discrete amplifier bootstrap circuit added by Yoshi Ikegami during final
+        // sound check for rich low end (`[MAN][INFER]`): subtle +0.30 dB low warmth @ 95 Hz.
+        self.bootstrap_lf = Biquad::peaking_eq(sr, 95.0, 0.65, 0.30);
         self.last_gain_db = f64::NAN;
         self.cached_lin_gain = 1.0;
         self.update_gain_pole(0.0);
         self.coupling_hpf.reset();
+        self.bootstrap_lf.reset();
         self.miller_lpf.reset();
     }
 
@@ -105,6 +111,7 @@ impl HeadAmp {
         let mut y = x * self.cached_lin_gain;
         if ENABLE_HEADAMP_FR {
             y = self.coupling_hpf.process(y);
+            y = self.bootstrap_lf.process(y);
             if self.miller_active {
                 y = self.miller_lpf.process(y);
             }
@@ -163,5 +170,100 @@ pub fn mix_amp_saturate(x: f64) -> f64 {
         let asym = if x >= 0.0 { 1.0 } else { 0.97 };
         let y = KNEE + (SPAN * asym) * over.tanh();
         if x >= 0.0 { y } else { -y }
+    }
+}
+
+/// Discrete `2SC1583F` analog phase inverter stage (`TR128/TR78` Delay Phase or
+/// `TR126/TR43` Feedback Phase, `[SCH]`).
+///
+/// Unlike a digital `× (-1.0)` sign flip, the discrete transistor switching network
+/// (`C17 = 0.01 µF, R227 = 680 Ω` -> `23.4 kHz` on `TR78`; `C82 = 0.01 µF, R138 = 330 Ω`
+/// -> `48.2 kHz` on `TR43`, plus `10 µF BP` coupling caps) introduces realistic HF/LF
+/// phase lag and subtle gain asymmetry in `180°` mode so normal + inverted sums never
+/// cancel into sterile digital silence (confirmed by designer Yoshi Ikegami).
+#[derive(Clone, Debug)]
+pub struct AnalogPhaseInverter {
+    inv_hf_pole: Biquad,
+    inv_lf_pole: Biquad,
+    inv_gain: f64,
+    mix: f64,
+    step: f64,
+}
+
+impl Default for AnalogPhaseInverter {
+    fn default() -> Self {
+        Self::new_delay_phase(96_000.0)
+    }
+}
+
+impl AnalogPhaseInverter {
+    /// `TR128 / TR78` Delay Phase inverter (`C17=0.01µF, R227=680Ω` -> `23,405 Hz`; `C114=10µF BP`).
+    #[must_use]
+    pub fn new_delay_phase(sr: f64) -> Self {
+        let mut s = Self {
+            inv_hf_pole: Biquad::bypass(),
+            inv_lf_pole: Biquad::bypass(),
+            inv_gain: -0.992,
+            mix: 0.0,
+            step: 1.0 / (0.005 * sr.max(1000.0)),
+        };
+        s.reset(sr, 23_405.0, 2.5);
+        s
+    }
+
+    /// `TR126 / TR43` Feedback Phase inverter (`C82=0.01µF, R138=330Ω` -> `48,229 Hz`; `C83=10µF BP`).
+    #[must_use]
+    pub fn new_feedback_phase(sr: f64) -> Self {
+        let mut s = Self {
+            inv_hf_pole: Biquad::bypass(),
+            inv_lf_pole: Biquad::bypass(),
+            inv_gain: -0.992,
+            mix: 0.0,
+            step: 1.0 / (0.005 * sr.max(1000.0)),
+        };
+        s.reset(sr, 48_229.0, 3.4);
+        s
+    }
+
+    pub fn reset(&mut self, sr: f64, hf_hz: f64, lf_hz: f64) {
+        let fs = sr.max(1000.0);
+        let hf_clamped = hf_hz.min(fs * 0.45);
+        self.inv_hf_pole =
+            Biquad::from_matched_z_real_pole(fs, -core::f64::consts::TAU * hf_clamped, 0.0);
+        self.inv_lf_pole = Biquad::from_analog_1st_hpf(fs, lf_hz);
+        self.step = 1.0 / (0.005 * fs);
+        self.clear_state();
+    }
+
+    pub fn clear_state(&mut self) {
+        self.inv_hf_pole.reset();
+        self.inv_lf_pole.reset();
+    }
+
+    pub fn snap(&mut self, inverted: bool) {
+        self.mix = if inverted { 1.0 } else { 0.0 };
+    }
+
+    #[inline]
+    pub fn process(&mut self, x: f64, inverted: bool) -> f64 {
+        let target = if inverted { 1.0 } else { 0.0 };
+        if (self.mix - target).abs() <= self.step {
+            self.mix = target;
+        } else if self.mix < target {
+            self.mix += self.step;
+        } else {
+            self.mix -= self.step;
+        }
+
+        if self.mix <= 0.0 {
+            x
+        } else {
+            let inv = self.inv_gain * self.inv_lf_pole.process(self.inv_hf_pole.process(x));
+            if self.mix >= 1.0 {
+                inv
+            } else {
+                x + self.mix * (inv - x)
+            }
+        }
     }
 }

@@ -158,14 +158,14 @@ impl Lpf1Block {
             return y;
         }
 
-        // Miniature ferrite inductor flux soft-compression:
-        // Completely transparent (< 0.001 dB) for linear signals (|y| < 1.45),
-        // gently compresses pre-emphasized HF peaks and runaway feedback above ~1.45.
+        // Miniature ferrite inductor flux soft-compression (Yoshi Ikegami: "kind of like a tube amp"):
+        // Transparent (< 0.001 dB) for linear IR probes (|x| <= -12 dBFS -> |y| < 1.05 after pre-emphasis),
+        // gently compresses hot pre-emphasized HF transients and runaway feedback above 1.05.
         let y_clamped = safe_clamp_f64(y, -16.0, 16.0);
         let flux_in = 0.85 * y_clamped + 0.15 * self.ferrite_flux;
         self.ferrite_flux = flux_in;
-        const KNEE: f64 = 1.45;
-        const CEIL: f64 = 2.65;
+        const KNEE: f64 = 1.05;
+        const CEIL: f64 = 2.45;
         const SPAN: f64 = CEIL - KNEE;
         let a = y_clamped.abs();
         if a <= KNEE {

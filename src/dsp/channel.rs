@@ -34,7 +34,7 @@
 use crate::denormals::{safe_clamp_f64, sanitize_f64};
 use crate::dsp::compander::{Compander, DramWord, ENABLE_COMPANDING_PCM};
 use crate::dsp::emphasis::EmphasisAndFilter;
-use crate::dsp::headamp::{HeadAmp, mix_amp_saturate};
+use crate::dsp::headamp::{AnalogPhaseInverter, HeadAmp, mix_amp_saturate};
 use crate::dsp::lpf::{Lpf1Block, Lpf2Block};
 use crate::dsp::oversample::{Downsampler2x, Upsampler2x};
 use crate::dsp::vco_lfo::{NOMINAL_FS_X1, NOMINAL_FS_X2, VcoLfo};
@@ -156,10 +156,9 @@ pub struct Sde3000Channel {
     x2_mix: f64,
     x2_step: f64,
 
-    /// Click-free crossfade for phase switches (`+1.0` = 0°, `-1.0` = 180°).
-    dly_phase_sign: f64,
-    fb_phase_sign: f64,
-    sign_step: f64,
+    /// Discrete analog phase inverters (`TR128/TR78` Delay Phase, `TR126/TR43` Feedback Phase).
+    dly_phase: AnalogPhaseInverter,
+    fb_phase: AnalogPhaseInverter,
 
     /// Click-free smoothed `FEEDBACK` and `DELAY OUT` gains (cached to avoid per-sample `powf`).
     fb_gain_smooth: f64,
@@ -229,9 +228,8 @@ impl Sde3000Channel {
             fb_state: 0.0,
             x2_mix: 0.0,
             x2_step: 1.0 / 960.0,
-            dly_phase_sign: 1.0,
-            fb_phase_sign: 1.0,
-            sign_step: 1.0 / 480.0,
+            dly_phase: AnalogPhaseInverter::new_delay_phase(96_000.0),
+            fb_phase: AnalogPhaseInverter::new_feedback_phase(96_000.0),
             fb_gain_smooth: 0.0,
             out_gain_smooth: 1.0,
             cached_fb_panel: -1.0,
@@ -288,7 +286,8 @@ impl Sde3000Channel {
         self.vco_lfo.reset(self.internal_sr, drift_seed);
 
         self.x2_step = 1.0 / (0.010 * self.internal_sr);
-        self.sign_step = 1.0 / (0.005 * self.internal_sr);
+        self.dly_phase.reset(self.internal_sr, 23_405.0, 2.5);
+        self.fb_phase.reset(self.internal_sr, 48_229.0, 3.4);
         self.gain_alpha = 1.0 - (-1.0 / (0.004 * self.internal_sr)).exp();
         self.tap_xfade_step = 1.0 / (0.012 * NOMINAL_FS_X1);
 
@@ -309,6 +308,8 @@ impl Sde3000Channel {
         self.emph_filter.clear_state();
         self.lpf1.clear_state();
         self.lpf2.clear_state();
+        self.dly_phase.clear_state();
+        self.fb_phase.clear_state();
         self.compander.reset(NOMINAL_FS_X1);
         self.write_ptr = 0;
         self.vco_phase = 0.0;
@@ -329,8 +330,8 @@ impl Sde3000Channel {
     pub fn snap_controls(&mut self, p: &ChannelParams) {
         self.emph_filter.reset(self.internal_sr, p.filter_on);
         self.x2_mix = if p.time_x2 { 1.0 } else { 0.0 };
-        self.dly_phase_sign = if p.delay_phase_inv { -1.0 } else { 1.0 };
-        self.fb_phase_sign = if p.feedback_phase_inv { -1.0 } else { 1.0 };
+        self.dly_phase.snap(p.delay_phase_inv);
+        self.fb_phase.snap(p.feedback_phase_inv);
         self.fb_gain_smooth = feedback_panel_to_gain(p.feedback);
         self.out_gain_smooth = delay_out_panel_to_gain(p.delay_out);
         let target_samples = Self::delay_ms_to_dram_samples(p.delay_time_ms);
@@ -480,24 +481,6 @@ impl Sde3000Channel {
             self.x2_mix -= self.x2_step;
         }
 
-        let target_dly_sign = if p.delay_phase_inv { -1.0 } else { 1.0 };
-        if (self.dly_phase_sign - target_dly_sign).abs() <= self.sign_step {
-            self.dly_phase_sign = target_dly_sign;
-        } else if self.dly_phase_sign < target_dly_sign {
-            self.dly_phase_sign += self.sign_step;
-        } else {
-            self.dly_phase_sign -= self.sign_step;
-        }
-
-        let target_fb_sign = if p.feedback_phase_inv { -1.0 } else { 1.0 };
-        if (self.fb_phase_sign - target_fb_sign).abs() <= self.sign_step {
-            self.fb_phase_sign = target_fb_sign;
-        } else if self.fb_phase_sign < target_fb_sign {
-            self.fb_phase_sign += self.sign_step;
-        } else {
-            self.fb_phase_sign -= self.sign_step;
-        }
-
         if (p.feedback - self.cached_fb_panel).abs() > 1.0e-4 {
             self.cached_fb_panel = p.feedback;
             self.cached_fb_gain = feedback_panel_to_gain(p.feedback);
@@ -587,14 +570,16 @@ impl Sde3000Channel {
         let lpf2_out = self.lpf2.process(zoh_out, self.x2_mix);
         let de_out = sanitize_f64(self.emph_filter.process_de_emphasis(lpf2_out));
 
-        // 9a. Feedback Path: Feedback Phase (TR43) -> RM-2 -> FILTER TR44 HPF -> MIX
-        let fb_raw = de_out * self.fb_phase_sign * self.fb_gain_smooth;
+        // 9a. Feedback Path: Feedback Phase (TR126/TR43) -> RM-2 -> FILTER TR44 HPF -> MIX
+        let fb_phased = self.fb_phase.process(de_out, p.feedback_phase_inv);
+        let fb_raw = fb_phased * self.fb_gain_smooth;
         let fb_filtered = self.emph_filter.process_feedback_hpf(fb_raw);
         // Bound internal loop state tightly against runaway overflow / NaN
         self.fb_state = safe_clamp_f64(fb_filtered, -4.0, 4.0);
 
-        // 9b. Delay Out Path: OUT RM-1 (60=1:1) -> Delay Phase (TR78) -> FILTER TR76 LF shelf
-        let dly_raw = de_out * self.out_gain_smooth * self.dly_phase_sign;
+        // 9b. Delay Out Path: OUT RM-1 (60=1:1) -> Delay Phase (TR128/TR78) -> FILTER TR76 LF shelf
+        let dly_phased = self.dly_phase.process(de_out, p.delay_phase_inv);
+        let dly_raw = dly_phased * self.out_gain_smooth;
         let dly_out = self.emph_filter.process_delay_out_lf_filter(dly_raw);
 
         (head_out, sanitize_f64(dly_out))

@@ -1,0 +1,27 @@
+name = "Micro Chorus Carlton"
+uuid = "8f31c609-2a5d-4b74-9e80-3c4d7a152f94"
+category = "Artist Legacy"
+author = "Delayland"
+comment = "Clean 14/23 ms studio guitar micro-chorus inspired by Larry Carlton."
+default = false
+
+[params]
+delay_time_ms = 14.0
+tempo_sync = false
+sync_division = 11
+feedback = 8
+delay_out = 54
+mod_rate = 14
+mod_depth = 28
+input_att_db = 0.0
+filter = true
+time_x2 = false
+delay_phase = false
+mod_on = true
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 2
+stereo_offset_ms = 9.0
+bypass = false

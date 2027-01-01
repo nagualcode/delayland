@@ -1,0 +1,27 @@
+name = "Dual Stereo Vai"
+uuid = "c4e81a72-9b04-4d3e-8f21-6a9c3e501b42"
+category = "Artist Legacy"
+author = "Delayland"
+comment = "1985 twin SDE-3000 lead rig inspired by Steve Vai: TIME x2, FILTER, Dual Stereo INV CV."
+default = false
+
+[params]
+delay_time_ms = 385.0
+tempo_sync = false
+sync_division = 5
+feedback = 42
+delay_out = 60
+mod_rate = 26
+mod_depth = 34
+input_att_db = 0.0
+filter = true
+time_x2 = true
+delay_phase = true
+mod_on = true
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 2
+stereo_offset_ms = 24.0
+bypass = false

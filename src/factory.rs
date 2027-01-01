@@ -1,9 +1,12 @@
-//! Curated preset library for Delayland (14 presets across 2 families):
+//! Curated preset library for Delayland (18 presets across 3 families):
 //!
 //! 1. **1983 factory** — All 8 authentic Roland SDE-3000 factory memories (`A-1`..`B-4`)
 //!    transcribed verbatim from the 1983 Owner's Manual (`[MAN]`).
 //! 2. **classic delays** — Six SDE-3000-compatible vintage settings (mono and dual-stereo
 //!    pairs with no extra non-SDE-3000 effects).
+//! 3. **artist legacy** — Four presets inspired by designer Yoshi Ikegami's accounts
+//!    (Steve Vai twin rack, Pat Metheny fusion stereo, Larry Carlton micro chorus,
+//!    and discrete `TR43`/`TR78` analog phase flanger).
 
 use truce::prelude::*;
 use truce_core::editor::PluginContext;
@@ -16,10 +19,15 @@ use crate::params::{DelaylandParams, OutputRouting, SyncDivision, UnigainLevel};
 pub enum PresetCategory {
     Factory1983,
     BlackBoxReference,
+    ArtistLegacy,
 }
 
 impl PresetCategory {
-    pub const ALL: [Self; 2] = [Self::Factory1983, Self::BlackBoxReference];
+    pub const ALL: [Self; 3] = [
+        Self::Factory1983,
+        Self::BlackBoxReference,
+        Self::ArtistLegacy,
+    ];
 
     /// Concretist lowercase group label.
     #[must_use]
@@ -27,6 +35,7 @@ impl PresetCategory {
         match self {
             Self::Factory1983 => "1983 factory",
             Self::BlackBoxReference => "classic delays",
+            Self::ArtistLegacy => "artist legacy",
         }
     }
 
@@ -36,6 +45,7 @@ impl PresetCategory {
         match self {
             Self::Factory1983 => "Factory-1983",
             Self::BlackBoxReference => "BlackBox-Reference",
+            Self::ArtistLegacy => "Artist-Legacy",
         }
     }
 
@@ -47,6 +57,8 @@ impl PresetCategory {
             // Papel stage, Laranja (Roland warmth) panel neighbor
             Self::Factory1983 => (0xEDE5D2, 0xD9742B),
             Self::BlackBoxReference => (0xEDE5D2, 0x1F4C96),
+            // Amarelo stage, Violeta panel neighbor
+            Self::ArtistLegacy => (0xE6B73E, 0x5F4C9E),
         }
     }
 }
@@ -79,9 +91,9 @@ pub struct FactoryMemory {
     pub stereo_offset_ms: f64,
 }
 
-/// All 14 curated factory & classic presets (indices `0..8` are the 1983
+/// All 18 curated factory, classic & artist legacy presets (indices `0..8` are the 1983
 /// Roland SDE-3000 factory memories `A-1` through `B-4`).
-pub const FACTORY_PRESETS: [FactoryMemory; 14] = [
+pub const FACTORY_PRESETS: [FactoryMemory; 18] = [
     // =========================================================================
     // 1. 1983 FACTORY (Exact 8 Roland SDE-3000 Owner's Manual Memories A-1..B-4)
     // =========================================================================
@@ -432,6 +444,109 @@ pub const FACTORY_PRESETS: [FactoryMemory; 14] = [
         delay_phase: false,
         mod_on: false,
         feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    // =========================================================================
+    // 3. ARTIST LEGACY (From Yoshi Ikegami interviews & discrete phase design)
+    // =========================================================================
+    FactoryMemory {
+        slot: "Y-1",
+        category: PresetCategory::ArtistLegacy,
+        name: "dual stereo vai",
+        subtitle: "1985 twin SDE-3000 lead rig: TIME x2, FILTER, INV CV.",
+        file_stem: "Dual_Stereo_Vai",
+        delay_time_ms: 385.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Quarter,
+        feedback: 42,
+        delay_out: 60,
+        mod_rate: 26,
+        mod_depth: 34,
+        input_att_db: 0.0,
+        filter: true,
+        time_x2: true,
+        delay_phase: true,
+        mod_on: true,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::DualStereoInvCv,
+        stereo_offset_ms: 24.0,
+    },
+    FactoryMemory {
+        slot: "Y-2",
+        category: PresetCategory::ArtistLegacy,
+        name: "fusion stereo metheny",
+        subtitle: "Wide 16/28 ms dual-unit fusion chorus/echo halo.",
+        file_stem: "Fusion_Stereo_Metheny",
+        delay_time_ms: 16.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Sixteenth,
+        feedback: 10,
+        delay_out: 58,
+        mod_rate: 18,
+        mod_depth: 42,
+        input_att_db: 0.0,
+        filter: true,
+        time_x2: false,
+        delay_phase: true,
+        mod_on: true,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::DualStereoInvCv,
+        stereo_offset_ms: 12.0,
+    },
+    FactoryMemory {
+        slot: "Y-3",
+        category: PresetCategory::ArtistLegacy,
+        name: "micro chorus carlton",
+        subtitle: "Clean 14/23 ms studio guitar widener with FILTER.",
+        file_stem: "Micro_Chorus_Carlton",
+        delay_time_ms: 14.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Sixteenth,
+        feedback: 8,
+        delay_out: 54,
+        mod_rate: 14,
+        mod_depth: 28,
+        input_att_db: 0.0,
+        filter: true,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: true,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::DualStereoInvCv,
+        stereo_offset_ms: 9.0,
+    },
+    FactoryMemory {
+        slot: "Y-4",
+        category: PresetCategory::ArtistLegacy,
+        name: "analog phase flange",
+        subtitle: "TR43/TR78 discrete phase inverters in rich jet comb.",
+        file_stem: "Analog_Phase_Flange",
+        delay_time_ms: 3.6,
+        tempo_sync: false,
+        sync_division: SyncDivision::ThirtySecond,
+        feedback: 72,
+        delay_out: 60,
+        mod_rate: 16,
+        mod_depth: 76,
+        input_att_db: 0.0,
+        filter: false,
+        time_x2: false,
+        delay_phase: true,
+        mod_on: true,
+        feedback_phase: true,
         hold: false,
         unigain: UnigainLevel::Plus4dBm,
         time_expand: 1.0,

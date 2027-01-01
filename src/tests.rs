@@ -438,8 +438,8 @@ fn every_preset_parses_sounds_and_stays_bounded() {
         }
     }
     assert!(
-        files.len() >= 14,
-        "expected >= 14 preset files, found {}",
+        files.len() >= 18,
+        "expected >= 18 preset files, found {}",
         files.len()
     );
 
@@ -873,6 +873,35 @@ fn elliptic_lc_lpf_matches_exact_2_to_1_x1_x2_ratio() {
     assert!(
         (x1_20k - x2_10k).abs() < 2.5,
         "expected 2:1 symmetry between x1@20k ({x1_20k:.2}) and x2@10k ({x2_10k:.2})"
+    );
+}
+
+#[test]
+fn analog_phase_inverter_leaves_audible_hf_residual_when_summed_with_dry() {
+    use crate::dsp::headamp::AnalogPhaseInverter;
+
+    let sr = 96_000.0;
+    let mut tr78 = AnalogPhaseInverter::new_delay_phase(sr);
+    tr78.snap(true);
+
+    // Sum normal + TR78 inverted at 5 kHz: ideal digital cancels to -inf dB,
+    // while real discrete TR78 (C17=0.01uF, R227=680ohm -> 23.4 kHz pole) leaves ~-14 dB.
+    let mut sum_sq = 0.0;
+    let mut ref_sq = 0.0;
+    let n = 4096;
+    for i in 0..n {
+        let x = 0.25 * (core::f64::consts::TAU * 5_000.0 * i as f64 / sr).sin();
+        let inv = tr78.process(x, true);
+        if i >= n / 2 {
+            let s = x + inv;
+            sum_sq += s * s;
+            ref_sq += x * x;
+        }
+    }
+    let residual_db = 10.0 * (sum_sq / ref_sq).log10();
+    assert!(
+        residual_db > -24.0 && residual_db < -12.0,
+        "expected TR78 5 kHz sum residual around -21 dB (vs -inf digital), got {residual_db:.2} dB"
     );
 }
 

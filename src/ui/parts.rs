@@ -18,8 +18,8 @@ use truce_core::editor::PluginContext;
 use crate::factory::PresetCategory;
 use crate::params::DelaylandParams;
 use crate::ui::look::{
-    INK_AMARELO, INK_CEU, INK_LARANJA, INK_PAPEL, INK_TINTA, INK_VERDE, INK_VERMELHO, Scheme,
-    font_bold, font_reg, mix, rgb,
+    INK_AMARELO, INK_CEU, INK_LARANJA, INK_PAPEL, INK_TINTA, INK_VERDE, INK_VERMELHO, INK_VIOLETA,
+    Scheme, font_bold, font_reg, mix, rgb,
 };
 
 /// Which Kandinsky geometric form renders a `forma-valor` control.
@@ -673,6 +673,7 @@ pub fn draw_preset_sign(p: &egui::Painter, rect: Rect, cat: PresetCategory, vari
     let accent = match cat {
         PresetCategory::Factory1983 => rgb(INK_LARANJA),
         PresetCategory::BlackBoxReference => rgb(INK_CEU),
+        PresetCategory::ArtistLegacy => rgb(INK_VIOLETA),
     };
 
     p.rect_filled(rect, CornerRadius::ZERO, bg);
@@ -743,6 +744,23 @@ pub fn draw_preset_sign(p: &egui::Painter, rect: Rect, cat: PresetCategory, vari
         (PresetCategory::BlackBoxReference, _) => {
             p.rect_filled(rect.shrink(3.0), CornerRadius::ZERO, ink);
             p.circle_filled(c, s * 0.2, accent);
+        }
+        (PresetCategory::ArtistLegacy, 0 | 2) => {
+            let q = s * 0.48;
+            p.rect_filled(
+                Rect::from_min_size(rect.min + Vec2::splat(2.0), Vec2::splat(q)),
+                CornerRadius::ZERO,
+                ink,
+            );
+            p.rect_filled(
+                Rect::from_min_size(rect.max - Vec2::splat(q + 2.0), Vec2::splat(q)),
+                CornerRadius::ZERO,
+                accent,
+            );
+        }
+        (PresetCategory::ArtistLegacy, _) => {
+            p.circle_stroke(c, s * 0.34, Stroke::new(2.0_f32, ink));
+            p.circle_filled(Pos2::new(c.x + s * 0.14, c.y), s * 0.18, accent);
         }
     }
 }
