@@ -2,21 +2,10 @@
 //! `LPF-2 (S097624)` (reconstruction) in both `TIME ×1` (`17 kHz`) and `TIME ×2`
 //! (`8.5 kHz`) modes.
 //!
-//! Verified jointly against two independent real Roland SDE-3000 hardware IR
-//! witnesses (`[MEASURED]`):
-//! - Convology `E3000` 96 kHz stereo IRs (true phase + stopband transmission zeros
-//!   observed at `~21 kHz` in `×1` and `~10.5 kHz` in `×2`, exact 2:1 ratio).
-//! - Gearspace 44.1 kHz hardware IRs (`impulse_response/gearspace/SDE_IR_*.wav`).
-//!
-//! Both encapsulated filter blocks (`S097623` / `S097624`) are **5th-order lossy
-//! Elliptic (Cauer) LC ladders** (1 real pole + 2 resonant pole-zero pairs) sharing
-//! one single normalized prototype scaled by an exact `2:1` frequency ratio:
-//! - `TIME ×1` (`f_s1 = 43,545.5 Hz`): `f_c = 15,455.5 Hz`, `r_p = 0.0156 dB`,
-//!   `r_s = 32.75 dB` per block (`65.5 dB` cascaded), `Q_L = 80.0`,
-//!   plus `VR4` aperture peaking `+1.31 dB @ 13,910 Hz (Q = 0.85)`.
-//! - `TIME ×2` (`f_s2 = 21,772.8 Hz`): exact half `f_c = 7,727.7 Hz`, same
-//!   prototype (`r_p`, `r_s`, `Q_L`), plus `VR5` aperture peaking
-//!   `+1.31 dB @ 6,955 Hz (Q = 0.85)`.
+//! Approximation of the two potted sections, jointly tuned to the four
+//! Gearspace sweeps and cross-checked against the local E3000 first taps.
+//! The fitted poles include losses. These are not measured component values.
+//! See docs/CALIBRATION.md for the differing transition bands.
 //!
 //! `LPF-1` also models subtle miniature ferrite-core flux saturation when driven hard
 //! (after the `+12.33 dB` Pre-emphasis stage or during `FEEDBACK > 80` runaway).
@@ -29,76 +18,68 @@ use crate::dsp::biquad::Biquad;
 /// Hardware ablation flag: subtle ferrite-core flux saturation on `LPF-1 (S097623)`.
 pub const ENABLE_FERRITE_SATURATION: bool = true;
 
-/// Shared `TIME ×1` cutoff frequency of the 5th-order Cauer LC prototype (`[MEASURED]`).
-const LPF_FC_X1_HZ: f64 = 15_455.48;
-/// Shared `TIME ×2` cutoff frequency (exact `1/2` of `TIME ×1`, `[SCH][MEASURED]`).
+// Shared frequency scale, not the -3 dB point. Keep the two ranges 2:1.
+const LPF_FC_X1_HZ: f64 = 16_429.0;
 const LPF_FC_X2_HZ: f64 = LPF_FC_X1_HZ * 0.5;
-/// Finite ferrite inductor quality factor (`[MEASURED]`).
-const LPF_INDUCTOR_QL: f64 = 80.0;
-/// `VR4` / `VR5` ZOH aperture peaking gain (`+2.65 dB` at `0.90 × f_c`, `Q = 0.85`,
-/// matching the Roland Service Notes factory flat-passband trim at 15 kHz / 7.5 kHz).
-const VR_APERTURE_PEAK_DB: f64 = 2.65;
-const VR_APERTURE_PEAK_Q: f64 = 0.85;
+const VR_APERTURE_PEAK_DB: f64 = 1.194;
+const VR_APERTURE_PEAK_Q: f64 = 0.5346;
+const VR_PEAK_RATIO: f64 = 0.89669;
 
-/// Normalized 5th-order Elliptic (Cauer) prototype (`r_p = 0.0156 dB`, `r_s = 32.75 dB`):
-/// 1 real pole + 2 conjugate pole pairs + 2 `jω`-axis transmission zero pairs.
-const ELLIP5_REAL_POLE: f64 = -0.990_734_01;
-const ELLIP5_POLE_PAIRS: [(f64, f64); 2] =
-    [(-0.559_324_05, 0.925_518_30), (-0.134_621_47, 1.143_631_92)];
-const ELLIP5_ZERO_OMEGAS: [f64; 2] = [2.211_820_63, 1.490_645_58];
+const REAL_POLE: f64 = -0.93495;
+// (real pole component, imaginary component, transmission zero frequency)
+const SECTIONS: [(f64, f64, f64); 3] = [
+    (-0.50823, 1.08804, 2.06305),
+    (-0.43274, 1.53089, 1.73508),
+    (-0.15688, 1.24849, 1.53831),
+];
 
-/// One 5th-order lossy Elliptic (Cauer) LC ladder (1 real pole + 2 pole-zero biquads).
+/// One 7th-order lossy Elliptic (Cauer) LC ladder (1 real pole + 3 pole-zero biquads).
 #[derive(Clone, Debug)]
-struct LossyEllip5 {
+struct LcLadder {
     real_pole: Biquad,
-    pairs: [Biquad; 2],
+    pairs: [Biquad; 3],
 }
 
-impl Default for LossyEllip5 {
+impl Default for LcLadder {
     fn default() -> Self {
         Self {
             real_pole: Biquad::bypass(),
-            pairs: [Biquad::bypass(); 2],
+            pairs: [Biquad::bypass(); 3],
         }
     }
 }
 
-impl LossyEllip5 {
-    /// Synthesize a 5th-order lossy Elliptic (Cauer) low-pass LC ladder at internal
+impl LcLadder {
+    /// Synthesize a 7th-order lossy Elliptic (Cauer) low-pass LC ladder at internal
     /// sample rate `sr` and cutoff `fc_hz` using Matched-Z pole-zero mapping (zero
     /// frequency warping across `88.2 / 96 / 176.4 / 192 kHz`).
     #[must_use]
-    fn synthesize(sr: f64, fc_hz: f64, q_l: f64) -> Self {
+    fn synthesize(sr: f64, fc_hz: f64) -> Self {
         let wc = 2.0 * PI * fc_hz;
-        let loss_shift = 0.5 / q_l.max(1.0);
 
-        let sigma_real = (ELLIP5_REAL_POLE - loss_shift) * wc;
+        let sigma_real = REAL_POLE * wc;
         let real_pole = Biquad::from_matched_z_real_pole(sr, sigma_real, 0.0);
 
-        let mut pairs = [Biquad::bypass(); 2];
-        for i in 0..2 {
-            let (p_re, p_im) = ELLIP5_POLE_PAIRS[i];
-            let sigma = (p_re - loss_shift) * wc;
-            let omega = p_im * wc;
-            let omega_z = ELLIP5_ZERO_OMEGAS[i] * wc;
-            pairs[i] = Biquad::from_matched_z_pole_zero_pair(sr, sigma, omega, omega_z);
-        }
-
+        let pairs = SECTIONS.map(|(re, im, zero)| {
+            Biquad::from_matched_z_pole_zero_pair(sr, re * wc, im * wc, zero * wc)
+        });
         Self { real_pole, pairs }
     }
 
     #[inline]
     fn reset(&mut self) {
         self.real_pole.reset();
-        self.pairs[0].reset();
-        self.pairs[1].reset();
+        for pair in &mut self.pairs {
+            pair.reset();
+        }
     }
 
     #[inline]
     fn process(&mut self, mut x: f64) -> f64 {
         x = self.real_pole.process(x);
-        x = self.pairs[0].process(x);
-        x = self.pairs[1].process(x);
+        for pair in &mut self.pairs {
+            x = pair.process(x);
+        }
         x
     }
 }
@@ -107,8 +88,8 @@ impl LossyEllip5 {
 /// for click-free mode switching, plus subtle ferrite saturation.
 #[derive(Clone, Debug)]
 pub struct Lpf1Block {
-    x1: LossyEllip5,
-    x2: LossyEllip5,
+    x1: LcLadder,
+    x2: LcLadder,
     ferrite_flux: f64,
 }
 
@@ -122,15 +103,15 @@ impl Lpf1Block {
     #[must_use]
     pub fn new(sr: f64) -> Self {
         Self {
-            x1: LossyEllip5::synthesize(sr, LPF_FC_X1_HZ, LPF_INDUCTOR_QL),
-            x2: LossyEllip5::synthesize(sr, LPF_FC_X2_HZ, LPF_INDUCTOR_QL),
+            x1: LcLadder::synthesize(sr, LPF_FC_X1_HZ),
+            x2: LcLadder::synthesize(sr, LPF_FC_X2_HZ),
             ferrite_flux: 0.0,
         }
     }
 
     pub fn reset(&mut self, sr: f64) {
-        self.x1 = LossyEllip5::synthesize(sr, LPF_FC_X1_HZ, LPF_INDUCTOR_QL);
-        self.x2 = LossyEllip5::synthesize(sr, LPF_FC_X2_HZ, LPF_INDUCTOR_QL);
+        self.x1 = LcLadder::synthesize(sr, LPF_FC_X1_HZ);
+        self.x2 = LcLadder::synthesize(sr, LPF_FC_X2_HZ);
         self.ferrite_flux = 0.0;
     }
 
@@ -182,10 +163,11 @@ impl Lpf1Block {
 /// compensation peaking.
 #[derive(Clone, Debug)]
 pub struct Lpf2Block {
-    x1: LossyEllip5,
+    x1: LcLadder,
     vr4_peak: Biquad,
-    x2: LossyEllip5,
+    x2: LcLadder,
     vr5_peak: Biquad,
+    x2_edge: Biquad,
 }
 
 impl Default for Lpf2Block {
@@ -198,28 +180,33 @@ impl Lpf2Block {
     #[must_use]
     pub fn new(sr: f64) -> Self {
         let mut s = Self {
-            x1: LossyEllip5::default(),
+            x1: LcLadder::default(),
             vr4_peak: Biquad::bypass(),
-            x2: LossyEllip5::default(),
+            x2: LcLadder::default(),
             vr5_peak: Biquad::bypass(),
+            x2_edge: Biquad::bypass(),
         };
         s.reset(sr);
         s
     }
 
     pub fn reset(&mut self, sr: f64) {
-        self.x1 = LossyEllip5::synthesize(sr, LPF_FC_X1_HZ, LPF_INDUCTOR_QL);
+        self.x1 = LcLadder::synthesize(sr, LPF_FC_X1_HZ);
         self.vr4_peak = Biquad::peaking_eq(
             sr,
-            LPF_FC_X1_HZ * 0.90,
+            LPF_FC_X1_HZ * VR_PEAK_RATIO,
             VR_APERTURE_PEAK_Q,
             VR_APERTURE_PEAK_DB,
         );
 
-        self.x2 = LossyEllip5::synthesize(sr, LPF_FC_X2_HZ, LPF_INDUCTOR_QL);
+        self.x2 = LcLadder::synthesize(sr, LPF_FC_X2_HZ);
+        // Both ×2 captures show a dip around 8.8 kHz, including FILTER off.
+        // Model this as a loss in the switched reconstruction path. Its
+        // position within the two physical LC modules is undetermined.
+        self.x2_edge = Biquad::peaking_eq(sr, 8_810., 10.5, -4.7);
         self.vr5_peak = Biquad::peaking_eq(
             sr,
-            LPF_FC_X2_HZ * 0.90,
+            LPF_FC_X2_HZ * VR_PEAK_RATIO,
             VR_APERTURE_PEAK_Q,
             VR_APERTURE_PEAK_DB,
         );
@@ -230,6 +217,7 @@ impl Lpf2Block {
         self.vr4_peak.reset();
         self.x2.reset();
         self.vr5_peak.reset();
+        self.x2_edge.reset();
     }
 
     /// Process one internal sample through `LPF-2`.
@@ -239,10 +227,13 @@ impl Lpf2Block {
         if x2_mix <= 0.0 {
             self.vr4_peak.process(self.x1.process(x))
         } else if x2_mix >= 1.0 {
-            self.vr5_peak.process(self.x2.process(x))
+            self.x2_edge
+                .process(self.vr5_peak.process(self.x2.process(x)))
         } else {
             let y1 = self.vr4_peak.process(self.x1.process(x));
-            let y2 = self.vr5_peak.process(self.x2.process(x));
+            let y2 = self
+                .x2_edge
+                .process(self.vr5_peak.process(self.x2.process(x)));
             y1 + x2_mix * (y2 - y1)
         }
     }

@@ -12,7 +12,7 @@
 | `[SCH]` | Read directly from Roland SDE-1000/3000 Service Notes (Feb 5, 1984) schematics & PCB drawings | No |
 | `[BOM]` | Read directly from the official Roland Parts List | No |
 | `[MAN]` | Roland SDE-3000 Owner's Manual or Service Notes prose/calibration specs | No (unless schematic/measurement contradicts) |
-| `[MEASURED]` | Measured from hardware captures (`impulse_response/*.wav`, `eugtone` Gearspace capture, 2018-05-11) | Only with superior hardware capture |
+| `[MEASURED]` | Measured from hardware captures (`impulse_response/gearspace/*.wav`, `eugtone` Gearspace capture, 2018-05-11) | Only with superior hardware capture |
 | `[ART]` | Primary-source engineering interviews / BOSS SDE-3000D technical notes (Yoshi Ikegami, 2023) | Contextual / hypothesis |
 | `[INFER]` | Derived from schematic physics + datasheets, not yet verified on a physical unit | Yes, via measurement |
 | `[DESIGN]` | Engineering decision where hardware evidence ends | Yes |
@@ -236,7 +236,7 @@ Unlike the SDE-1000 and BOSS DD-2/DD-3 (which use an analog `NE570` compander), 
 ### 3.7 LFO (`0.05–10 Hz`) & Control Law Anchors `[SCH][MAN][INFER]`
 - **LFO Core (`IC47: BA662A` + `IC37B: NJM082` + `TR96` + `C167 = 0.047 µF`)**:
   - Pure **analog triangle-wave oscillator** (`0 V to 12 V` inverted output at `JK11 INV OUT` for dual-unit stereo "seesaw" modulation!).
-  - **Exponential Rate Converter (`TR94, TR95` + `ERS-B33G561` 560 Ω Posistor)** driven by `RM-9` (`0 V @ RATE 0` → `5 V @ RATE 99`), calibrated at `VR7` for **`100 ms/cycle = 10.0 Hz` at `RATE = 99`** and **`0.05 Hz` at `RATE = 0`** (`200:1` exponential span: $f_{\text{LFO}}(r) \approx 0.05 \cdot 200^{r/99}$ `[INFER]`, pending 80C49 `RM-9` table measurement).
+  - **Exponential Rate Converter (`TR94, TR95` + `ERS-B33G561` 560 Ω Posistor)** driven by `RM-9` (`0 V @ RATE 0` → `5 V @ RATE 99`), calibrated at `VR7` for **`100 ms/cycle = 10.0 Hz` at `RATE = 99`** and **`0.05 Hz` at `RATE = 0`** (`200:1` exponential span: $f_{\text{LFO}}(r) \approx 0.05 \cdot 200^{r/99}$ `[INFER]`, initial estimate superseded in the DSP by [measured lamp periods](CALIBRATION.md)).
 - **Mod Depth (`IC48: BA662A`)**: Linear OTA VCA driven by `RM-8` (`0..+5 V`), smoothed by `C150 = 1 µF` + `R345/R316` (`DEPTH = 50` gives `0 to −3 V`, `DEPTH = 99` gives `0 to −6 V` → linear in `DEPTH` `[SCH p. 12]`).
 - **Feedback Level (`RM-2` 7-bit R-2R + `4053`)**:
   - **Calibrated Unity Anchor `[MAN p. 23]`**: **`FEEDBACK = 80`** = exact unity loop gain (`1.000`, infinite sustain threshold); `81–99` > unity (runaway self-oscillation); `0` = off (single delay).
@@ -248,9 +248,9 @@ Unlike the SDE-1000 and BOSS DD-2/DD-3 (which use an analog `NE570` compander), 
 
 ---
 
-## 4. Hardware IR Grading (`impulse_response/*.wav`) `[MEASURED]`
+## 4. Hardware IR Grading (`impulse_response/gearspace/*.wav`) `[MEASURED]`
 
-Per `arqueologia-de-audio/references/medir.md`, all four WAV files in `impulse_response/` were audited before use:
+Per `arqueologia-de-audio/references/medir.md`, all four WAV files in `impulse_response/gearspace/` were audited before use:
 - **Origin**: Gearspace thread *"Roland SDE 3000 A in this age of plug-ins?"* (post #14 by `eugtone`, 2018-05-11): profiled via white noise on a hardware SDE-3000 (`OUT = 50`, `MOD = 0`, `FEEDBACK = 0`), converted to `44.1 kHz / 24-bit / 1.000 s` mono WAVs via *"mean-phase-transform"*.
 - **Measured Verification**:
   - Hilbert minimum-phase cross-correlation: **`0.99947` to `0.99971` at lag 0** across all 4 files.
@@ -265,14 +265,16 @@ Transcribed from Roland SDE-3000 Owner's Manual pp. 13–14 (*"The Panel Setting
 
 | Slot | Name | TIME (ms) | FB | OUT | RATE | DEPTH | FILTER | ×2 | D.PHASE | MOD | FB.PHASE |
 |---|---|---:|---:|---:|---:|---:|:---:|:---:|:---:|:---:|:---:|
-| A-1 | Echo | 250 | 35 | 30 | 40 | 85 | ON | OFF | OFF | ON | OFF |
-| A-2 | Echo with slow attack | 300 | 55 | 45 | 00 | 00 | ON | OFF | OFF | OFF | OFF |
-| A-3 | Weak Echo *(orig. "Week Echo")* | 160 | 55 | 10 | 34 | 12 | ON | OFF | OFF | ON | OFF |
-| A-4 | Doubling (with strong attack) | 7.0 | 72 | 50 | 68 | 00 | OFF | OFF | OFF | ON | OFF |
-| B-1 | Chorus 1 | 2.5 | 00 | 60 | 40 | 99 | OFF | OFF | ON | ON | OFF |
-| B-2 | Chorus 2 | 2.5 | 40 | 60 | 75 | 30 | ON | OFF | ON | ON | ON |
-| B-3 | Flanger | 2.5 | 68 | 60 | 35 | 99 | OFF | OFF | ON | ON | ON |
-| B-4 | Single Delay (Sound on Sound) | 3000 | 00 | 45 | 00 | 00 | OFF | ON | OFF | OFF | ON |
+| A-1 | Echo | 250 | 35 | 30 | 40 | 05 | ON | OFF | ON | ON | OFF |
+| A-2 | Echo Slow Attack | 300 | 55 | 45 | 00 | 00 | ON | OFF | OFF | OFF | OFF |
+| A-3 | Weak Echo | 160 | 55 | 10 | 34 | 12 | ON | OFF | OFF | ON | OFF |
+| A-4 | Doubling | 70 | 12 | 50 | 68 | 00 | OFF | OFF | ON | ON | ON |
+| B-1 | Chorus 1 | 26 | 00 | 60 | 40 | 99 | ON | OFF | ON | ON | OFF |
+| B-2 | Chorus 2 | 25 | 40 | 60 | 75 | 30 | ON | ON | ON | ON | ON |
+| B-3 | Flanger | 2.5 | 68 | 60 | 35 | 99 | ON | OFF | ON | ON | ON |
+| B-4 | Sound On Sound | 3000 | 00 | 45 | 00 | 00 | OFF | ON | OFF | ON | ON |
+
+TIME shows the panel reading at nominal VR8. B-2 stores 12.5 ms and B-4 stores 1500 ms before doubling. See [calibration data](CALIBRATION.md) for the current DSP and the panel controls.
 
 ---
 

@@ -189,7 +189,7 @@ pub const FACTORY_PRESETS: [FactoryMemory; 18] = [
         filter: false,
         time_x2: false,
         delay_phase: true,
-        mod_on: false,
+        mod_on: true,
         feedback_phase: true,
         hold: false,
         unigain: UnigainLevel::Plus4dBm,
@@ -226,9 +226,9 @@ pub const FACTORY_PRESETS: [FactoryMemory; 18] = [
         slot: "B-2",
         category: PresetCategory::Factory1983,
         name: "b-2 chorus 2",
-        subtitle: "1983 manual #6: 25 ms, FB 40, OUT 60, FLT, DLY/FB-INV, MOD 75/30.",
+        subtitle: "1983 manual #6: 25 ms (TIME x2), FB 40, OUT 60, FLT, DLY/FB-INV, MOD 75/30.",
         file_stem: "B2_Chorus_2",
-        delay_time_ms: 25.0,
+        delay_time_ms: 12.5,
         tempo_sync: false,
         sync_division: SyncDivision::Sixteenth,
         feedback: 40,
@@ -237,7 +237,7 @@ pub const FACTORY_PRESETS: [FactoryMemory; 18] = [
         mod_depth: 30,
         input_att_db: 0.0,
         filter: true,
-        time_x2: false,
+        time_x2: true,
         delay_phase: true,
         mod_on: true,
         feedback_phase: true,
@@ -276,7 +276,7 @@ pub const FACTORY_PRESETS: [FactoryMemory; 18] = [
         slot: "B-4",
         category: PresetCategory::Factory1983,
         name: "b-4 sound on sound",
-        subtitle: "1983 manual #8: 3000 ms (TIME x2), FB 0, OUT 45, MOD off.",
+        subtitle: "1983 manual #8: 3000 ms (TIME x2), FB 0, OUT 45, MOD on, depth 00.",
         file_stem: "B4_Single_Delay_SOS",
         delay_time_ms: 1500.0,
         tempo_sync: false,
@@ -289,7 +289,7 @@ pub const FACTORY_PRESETS: [FactoryMemory; 18] = [
         filter: false,
         time_x2: true,
         delay_phase: false,
-        mod_on: false,
+        mod_on: true,
         feedback_phase: true,
         hold: false,
         unigain: UnigainLevel::Plus4dBm,
@@ -570,6 +570,17 @@ pub const HARDWARE_MEMORIES: &[FactoryMemory] = &[
 /// Recall a preset through `PluginContext` so host automation & undo record
 /// every parameter change cleanly.
 pub fn recall_memory_in_ui(ctx: &PluginContext<DelaylandParams>, mem: &FactoryMemory) {
+    recall(ctx, mem, false);
+}
+
+/// A hardware channel key recalls only the panel (manual p. 10). Leave
+/// analog levels, rear controls and plugin routing at their current positions.
+pub(crate) fn recall_panel(ctx: &PluginContext<DelaylandParams>, slot: usize) {
+    let (mem, _) = ctx.params().panel_memory(slot);
+    recall(ctx, &mem, true);
+}
+
+fn recall(ctx: &PluginContext<DelaylandParams>, mem: &FactoryMemory, panel_only: bool) {
     let p = ctx.params();
     let infos = p.param_infos();
     let set_norm = |id: u32, plain: f64| {
@@ -580,12 +591,10 @@ pub fn recall_memory_in_ui(ctx: &PluginContext<DelaylandParams>, mem: &FactoryMe
 
     set_norm(p.delay_time_ms.id(), mem.delay_time_ms);
     set_norm(p.tempo_sync.id(), if mem.tempo_sync { 1.0 } else { 0.0 });
-    set_norm(p.sync_division.id(), mem.sync_division.to_index() as f64);
     set_norm(p.feedback.id(), mem.feedback as f64);
     set_norm(p.delay_out.id(), mem.delay_out as f64);
     set_norm(p.mod_rate.id(), mem.mod_rate as f64);
     set_norm(p.mod_depth.id(), mem.mod_depth as f64);
-    set_norm(p.input_att_db.id(), mem.input_att_db);
     set_norm(p.filter.id(), if mem.filter { 1.0 } else { 0.0 });
     set_norm(p.time_x2.id(), if mem.time_x2 { 1.0 } else { 0.0 });
     set_norm(p.delay_phase.id(), if mem.delay_phase { 1.0 } else { 0.0 });
@@ -594,6 +603,11 @@ pub fn recall_memory_in_ui(ctx: &PluginContext<DelaylandParams>, mem: &FactoryMe
         p.feedback_phase.id(),
         if mem.feedback_phase { 1.0 } else { 0.0 },
     );
+    if panel_only {
+        return;
+    }
+    set_norm(p.sync_division.id(), mem.sync_division.to_index() as f64);
+    set_norm(p.input_att_db.id(), mem.input_att_db);
     set_norm(p.hold.id(), if mem.hold { 1.0 } else { 0.0 });
     set_norm(p.unigain.id(), mem.unigain.to_index() as f64);
     set_norm(p.time_expand.id(), mem.time_expand);

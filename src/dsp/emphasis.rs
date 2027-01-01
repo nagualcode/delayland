@@ -13,7 +13,7 @@
 //! - **FILTER `TR76` (delay output amp `TR129`):**
 //!   `-9.9 dB` Low-Shelf `f_p = 60.47 Hz`, `f_z = 19.34 Hz` (`C116=56nF`, `R260=47k`, `G=+9.9 dB`).
 //! - **FILTER `TR44` (feedback return loop, before `MIX`):**
-//!   1st-order HPF `C84 = 0.47 µF`, `R ≈ 7.0 kΩ` -> `f_c = 48.4 Hz`.
+//!   1st-order HPF `C84 = 0.47 µF`, `R = 10 kΩ` -> `f_c = 33.86 Hz`.
 
 use crate::dsp::biquad::Biquad;
 
@@ -83,10 +83,13 @@ impl EmphasisAndFilter {
 
         // TR23 HF shelf (in loop, between LPF-1 and ADC):
         // H(s) = (1 + s/wz) / (1 + s/wp), unity at DC, -14.8 dB at infinity.
-        // Do not prewarp fz (32.48 kHz) aggressively; at 88.2/96 kHz internal rate,
-        // unwarped bilinear matches the measured 20 Hz - 17 kHz curve to 0.11 dB!
-        self.tr23_hf_shelf =
-            Biquad::from_analog_1st_pole_zero(sr, FILTER_TR23_FZ_HZ, FILTER_TR23_FP_HZ, 1.0, false);
+        // Map both breakpoints without compressing the top octave.
+        let omega = core::f64::consts::TAU;
+        self.tr23_hf_shelf = Biquad::from_matched_z_real_pole(
+            sr,
+            -omega * FILTER_TR23_FP_HZ,
+            -(-omega * FILTER_TR23_FZ_HZ / sr).exp(),
+        );
 
         // TR76 -9.9 dB Low-Shelf (in TR129 delay output amp):
         // H(s) = (fz/fp) * (1 + s/wz) / (1 + s/wp) -> -9.9 dB at DC, 0 dB above ~200 Hz.
@@ -140,14 +143,8 @@ impl EmphasisAndFilter {
     /// Stage 2: `TR23` HF shelf (between `LPF-1` and Input S/H / ADC).
     #[inline]
     pub fn process_loop_hf_filter(&mut self, x: f64) -> f64 {
-        if self.filter_mix <= 0.0 {
-            x
-        } else if self.filter_mix >= 1.0 {
-            self.tr23_hf_shelf.process(x)
-        } else {
-            let filtered = self.tr23_hf_shelf.process(x);
-            x + self.filter_mix * (filtered - x)
-        }
+        let filtered = self.tr23_hf_shelf.process(x);
+        x + self.filter_mix * (filtered - x)
     }
 
     /// Stage 3: De-emphasis (`TR125`), after `LPF-2`.
@@ -160,30 +157,18 @@ impl EmphasisAndFilter {
         }
     }
 
-    /// Stage 4a: `TR44` feedback-return HPF (`C84 = 0.47 µF`, ~48.4 Hz), in
+    /// Stage 4a: `TR44` feedback-return HPF (`C84 = 0.47 µF`, ~33.9 Hz), in
     /// the feedback path before `MIX`.
     #[inline]
     pub fn process_feedback_hpf(&mut self, x: f64) -> f64 {
-        if self.filter_mix <= 0.0 {
-            x
-        } else if self.filter_mix >= 1.0 {
-            self.tr44_fb_hpf.process(x)
-        } else {
-            let filtered = self.tr44_fb_hpf.process(x);
-            x + self.filter_mix * (filtered - x)
-        }
+        let filtered = self.tr44_fb_hpf.process(x);
+        x + self.filter_mix * (filtered - x)
     }
 
     /// Stage 4b: `TR76` `-9.9 dB` low-shelf in the delay output amp (`TR129`).
     #[inline]
     pub fn process_delay_out_lf_filter(&mut self, x: f64) -> f64 {
-        if self.filter_mix <= 0.0 {
-            x
-        } else if self.filter_mix >= 1.0 {
-            self.tr76_lf_shelf.process(x)
-        } else {
-            let filtered = self.tr76_lf_shelf.process(x);
-            x + self.filter_mix * (filtered - x)
-        }
+        let filtered = self.tr76_lf_shelf.process(x);
+        x + self.filter_mix * (filtered - x)
     }
 }

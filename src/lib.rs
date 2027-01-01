@@ -7,6 +7,7 @@ pub mod chips;
 pub mod denormals;
 pub mod dsp;
 pub mod factory;
+mod memory;
 pub mod params;
 pub mod ui;
 
@@ -49,9 +50,22 @@ impl PluginLogic for Delayland {
         let ch = params.snapshot_channel_with_bpm(120.0);
         state.dsp.snap_controls(
             &ch,
-            f64::from(params.stereo_offset_ms.value()),
-            params.bypass.value(),
+            if params.output_mode.value() == params::OutputRouting::DualStereoInvCv {
+                f64::from(params.stereo_offset_ms.value())
+            } else {
+                0.0
+            },
+            params.bypass.value() || !params.power.value(),
         );
+    }
+
+    fn latency(state: &Self::DspState) -> u32 {
+        state.dsp.latency()
+    }
+
+    // HOLD and regenerative feedback can run indefinitely.
+    fn tail(_: &Self::DspState) -> u32 {
+        u32::MAX
     }
 
     fn process(
@@ -83,6 +97,7 @@ impl PluginLogic for Delayland {
         let mode = params.output_mode.value().to_dsp();
         let stereo_offset_ms = f64::from(params.stereo_offset_ms.value());
         let bypass = params.bypass.value();
+        state.dsp.set_power(params.power.value());
         let host_bpm = sanitize_bpm(context.transport.tempo);
         let tempo_sync = params.tempo_sync.value();
         let sync_target_eff_ms = if tempo_sync {
@@ -139,6 +154,8 @@ impl PluginLogic for Delayland {
         // Update lock-free UI meters once per block
         context.set_meter(params.input_meter.id(), state.dsp.input_meter_peak());
         context.set_meter(params.lfo_led.id(), state.dsp.lfo_led());
+        context.set_meter(params.clock_lamp.id(), f32::from(state.dsp.clock_lit()));
+        context.set_meter(params.rate_lamp.id(), f32::from(state.dsp.rate_lit()));
         context.set_meter(params.comp_range.id(), state.dsp.compander_range_norm());
 
         if state.dsp.is_sleeping() {

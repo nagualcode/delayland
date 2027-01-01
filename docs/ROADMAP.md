@@ -1,10 +1,14 @@
 # Delayland — Exactness Map & Implementation Roadmap
 
-- **Last Updated:** 2026-12-31
+- **Last Updated:** 2027-01-01
 - **Standards:** `jardimsonoro` + `arqueologia-de-audio`
 - **Core Reference:** `docs/CIRCUIT.md`
 
 ---
+
+## Current milestone
+
+Phases 1–3 have working implementations. Phase 4 focuses on regenerative decay, dynamic range, pitch and host verification. See [current status](../README.md#engineering-roadmap) and [measured results](CALIBRATION.md). The tables below preserve the original design hypotheses and acceptance goals.
 
 ## 1. Exactness Map (Mapa de Exatidão)
 
@@ -18,12 +22,12 @@
 | **Companding PCM Quantizer (`AM6012` + `IC10` + `IC6/7`)** | **Exact `[SCH]`** | 12-bit mantissa + 2-bit range (`1.000`, `0.25926`, `0.07407` = `0 / −11.73 / −22.61 dB`; `15.75-bit` eq.); thresholds `±0.5460 V`, `±1.9914 V`. | Exact architecture; verify Peak Hold exact decay rate (`IC2/3`) & switch glitch level on hardware. |
 | **Master Clock & Sample Rates (`MB63H101` + VCO)** | **Exact `[SCH][MAN]`** | `64 MSCK/sample` (`×1`), `128` (`×2`); calibrated `3010 ms` / `65536` → `fs1 = 43,545.5 Hz`, `fs2 = 21,772.8 Hz`; unipolar mod `2.8 → 4.2 MHz` (`1.0× → 0.667×` delay); `×1.5` → `1.84 MHz`. | Closed (VCO micro-drift amplitude `[INFER]`). |
 | **CV Linearizer (`IC49` + `D38–D41`)** | **Exact `[SCH]`** | 4 silicon-diode breakpoints (`+1.66, +4.53, +9.13, +13.39 V`) shaping `KV1226` varicap curve. | Verify residual triangle warp on hardware `CV` / pitch sweep. |
-| **Potted LC Filters `S097623` & `S097624` (Linear Magnitude)** | **Measured `[MEASURED]`** | `×1`: flat to `15.5 kHz`, `−3.15 dB @ 19 kHz`, `−108.8 dB/oct`; `×2`: `−6.8 dB` dip at `8.85 kHz`, `+2.1 dB` edge bump at `9.5 kHz`, `−121.5 dB/oct` stopband. | Synthesize 7th/9th-order elliptic SOS pair matching measured net `LPF1+LPF2` to `< 0.3 dB` (and account for ZOH `sinc` + `VR4/VR5` peaking). |
+| **Potted LC Filters `S097623` & `S097624` (Linear Magnitude)** | **Measured `[MEASURED]`** | `×1`: flat to `15.5 kHz`, `−3.15 dB @ 19 kHz`, `−108.8 dB/oct`; `×2`: `−6.8 dB` dip at `8.85 kHz`, `+2.1 dB` edge bump at `9.5 kHz`, `−121.5 dB/oct` stopband. | Implemented seventh-order sections. Original target was matching measured net `LPF1+LPF2` to `< 0.3 dB` (and account for ZOH `sinc` + `VR4/VR5` peaking). |
 | **LPF Ferrite Magnetic Saturation** | **Inferred `[ART][INFER]`** | Confirmed by BOSS engineers (`SDE-3000D` notes) as key sonic contributor (post-Pre-emphasis!). | **Needs hardware measurement:** 1 kHz & 8 kHz THD+N sweep from `−20 dBu` to `+16 dBu`. |
 | **Head Amp (`TR120`) Variable FR & Discrete BJT Clipping** | **Exact topology `[SCH]`**, clipping curve `[INFER]` | `C9 = 22 pF` across `VR1 (100KB)`, `R6 = 820 Ω + C8 = 10 µF`; `2SC1583F` diff pair + `TR2/3` Class-AB (`+16 dBm` max). | SPICE (`ngspice`) simulation of `TR120` + hardware headroom sweep. |
 | **`MSM80C49` Control Lookup Tables (`0–99` → 7-bit DACs)** | **Inferred `[INFER]`** (with `[MAN]` anchors) | Known anchors: `FEEDBACK 80 = 1.000`, `OUT 60 = 1.000`, `RATE 0 = 0.05 Hz`, `RATE 99 = 10.0 Hz`, `DEPTH 50 = −3 V`, `DEPTH 99 = −6 V`. Intermediate `0–99` curves unknown without 80C49 dump or hardware sweep. | **Needs hardware measurement** (step `FB`, `OUT`, `RATE`, `DEPTH` in increments of 10 on a real unit) or 80C49 ROM dump. |
 | **VCO Analog Drift & Phase Noise** | **Inferred `[ART][INFER]`** | Analog LC oscillator drift cited by Yoshi Ikegami & Owner's Manual (`±0.4%` display spec). | Measure phase drift of sustained 1 kHz sine through real unit (`MOD = OFF`). |
-| **Stereo / Dual-Unit & Modern Extensions** | **Design `[DESIGN]`** | Original is mono (classic rigs used 2 units via `INV OUT` seesaw CV); plugin will offer authentic Single Mono mode + Dual Stereo (`INV CV` linked) mode. | User decision before Phase 2. |
+| **Stereo / Dual-Unit & Modern Extensions** | **Design `[DESIGN]`** | Original is mono (classic rigs used 2 units via `INV OUT` seesaw CV); plugin offers authentic Single Mono mode + Dual Stereo (`INV CV` linked) mode. | Implemented. |
 
 ---
 
@@ -54,7 +58,7 @@ Per `jardimsonoro/references/plugins.md` and `arqueologia-de-audio/SKILL.md`:
 
 ## 4. Phased Plugin Engineering Plan (Rust + `truce` + `egui`)
 
-1. **Phase 1 — Archaeology & Bench Verification (Current):**
+1. **Phase 1 — Archaeology & Bench Verification:**
    - [x] Complete schematic/BOM dissection (`docs/CIRCUIT.md`).
    - [x] Quantitative IR audit & zero-free-parameter `FILTER` proof (`0.1117 dB RMS`, `tools/analyze_irs.py`).
    - [ ] Optional: `ngspice` DC/AC/transient verification of `TR120` Head Amp, `IC2/3` Peak Hold, and `IC49` CV Linearizer.

@@ -158,7 +158,7 @@ pub struct DelaylandParams {
         name = "Delay Time",
         short_name = "Time",
         range = "skewed(0.0, 1500.0, 0.35)",
-        default = 300.0,
+        default = 250.0,
         unit = "ms"
     )]
     pub delay_time_ms: FloatParam,
@@ -185,7 +185,7 @@ pub struct DelaylandParams {
         name = "Delay Out",
         short_name = "Out",
         range = "discrete(0, 99)",
-        default = 60
+        default = 30
     )]
     pub delay_out: IntParam,
 
@@ -194,7 +194,7 @@ pub struct DelaylandParams {
         name = "Mod Rate",
         short_name = "Rate",
         range = "discrete(0, 99)",
-        default = 25
+        default = 40
     )]
     pub mod_rate: IntParam,
 
@@ -203,7 +203,7 @@ pub struct DelaylandParams {
         name = "Mod Depth",
         short_name = "Depth",
         range = "discrete(0, 99)",
-        default = 30
+        default = 5
     )]
     pub mod_depth: IntParam,
 
@@ -221,7 +221,7 @@ pub struct DelaylandParams {
 
     // --- Front-Panel Illuminated Tactile Switches ---
     /// `FILTER`: 3-JFET split filter (`TR23` HF shelf, `TR76` -9.9 dB LF shelf, `TR44` loop HPF).
-    #[param(name = "Filter", short_name = "Filter", default = false)]
+    #[param(name = "Filter", short_name = "Filter", default = true)]
     pub filter: BoolParam,
 
     /// `TIME ×2`: halves VCO clock (`21.77 kHz`) and switches `LPF-1`/`LPF-2` to `9.3 kHz`.
@@ -229,7 +229,7 @@ pub struct DelaylandParams {
     pub time_x2: BoolParam,
 
     /// `DELAY PHASE`: inverts delay output polarity (`TR78`, 180°).
-    #[param(name = "Delay Phase", short_name = "Dly Inv", default = false)]
+    #[param(name = "Delay Phase", short_name = "Dly Inv", default = true)]
     pub delay_phase: BoolParam,
 
     /// `MOD`: enables unipolar triangle VCO modulation.
@@ -270,7 +270,7 @@ pub struct DelaylandParams {
         name = "Stereo Time Offset",
         short_name = "R Offset",
         range = "sym_skewed(-500.0, 500.0, 0.45, 0.0)",
-        default = 12.0,
+        default = 0.0,
         unit = "ms"
     )]
     pub stereo_offset_ms: FloatParam,
@@ -284,6 +284,10 @@ pub struct DelaylandParams {
     )]
     pub bypass: BoolParam,
 
+    /// Front-panel power. The host bypass remains independent.
+    #[param(name = "Power", default = true)]
+    pub power: BoolParam,
+
     // --- Lock-Free Telemetry Meters ---
     /// Head-amp input peak (`1.0` = `±9.5 V` / `+6 dB` red LED).
     #[meter]
@@ -296,6 +300,15 @@ pub struct DelaylandParams {
     /// Active 12+2-bit compander range (`0.0` = -22.6 dB, `0.5` = -11.7 dB, `1.0` = 0 dB).
     #[meter]
     pub comp_range: MeterSlot,
+
+    #[meter]
+    pub clock_lamp: MeterSlot,
+    #[meter]
+    pub rate_lamp: MeterSlot,
+
+    // Only the editor and host state codec access this. Never read in process().
+    #[persist]
+    pub(crate) rack_memories: std::sync::RwLock<Vec<Option<crate::memory::PanelSetting>>>,
 }
 
 impl DelaylandParams {
@@ -304,7 +317,7 @@ impl DelaylandParams {
     ///
     /// When `tempo_sync` is ON, divides the rhythmic target `ms` by the active
     /// physical VCO slowdown (`(time_x2 ? 2 : 1) * vr8`) so the heard echo lands
-    /// dead-on the DAW grid while preserving the real 9.3 kHz LC filters and VSR
+    /// dead-on the DAW grid while preserving the narrower LC filters and VSR
     /// clock color!
     #[inline]
     #[must_use]

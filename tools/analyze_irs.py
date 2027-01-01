@@ -3,7 +3,7 @@
 Roland SDE-3000 Hardware IR Audit & Schematic Reconciliation Tool.
 
 Reproduces the quantitative findings in docs/CIRCUIT.md:
-  1. Audits the 4 WAV IRs in impulse_response/ (format, peak, minimum-phase check).
+  1. Audits the 4 WAV IRs in impulse_response/gearspace/ (format, peak, minimum-phase check).
   2. Verifies the zero-free-parameter schematic FILTER model (TR23 HF shelf +
      TR76/TR129 -9.9 dB LF low-shelf) against the measured hardware IR delta.
   3. Separates Zero-Order-Hold sinc droop (fs1=43545.5 Hz, fs2=21772.8 Hz) from
@@ -60,7 +60,9 @@ def min_phase_xcorr(x: np.ndarray, n: int = 8192) -> tuple[float, int]:
 
 def main() -> None:
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    ir_dir = os.path.join(repo_root, "impulse_response")
+    ir_dir = os.path.join(repo_root, "impulse_response", "gearspace")
+    if not os.path.isdir(ir_dir):
+        ir_dir = os.path.dirname(ir_dir)
 
     names = [
         "SDE_IR_off_off.wav",

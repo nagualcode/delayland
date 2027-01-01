@@ -859,16 +859,24 @@ fn elliptic_lc_lpf_matches_exact_2_to_1_x1_x2_ratio() {
     assert!(measure_db(1_000.0, false).abs() < 0.15);
     assert!(measure_db(1_000.0, true).abs() < 0.15);
 
-    // Steep Cauer brickwall: ~-3 dB around 17 kHz (x1) and 8.5 kHz (x2), >25 dB down by 20 kHz / 10 kHz
+    // Independent ×2 edge loss appears in both Gearspace filter states.
+    let dip = measure_db(8_810., true);
+    assert!(dip < measure_db(8_000., true) - 3.);
+    assert!(dip < measure_db(9_500., true) - 0.5);
+
+    // Gearspace is about -12 dB at 20/10 kHz including ~3 dB of ZOH loss.
+    // Test the LC ladders separately here, including stopband rejection.
     let x1_20k = measure_db(20_000.0, false);
     let x2_10k = measure_db(10_000.0, true);
+    assert!(measure_db(23_000.0, false) < -40.0);
+    assert!(measure_db(11_500.0, true) < -40.0);
     assert!(
-        x1_20k < -25.0,
-        "expected x1 20 kHz < -25 dB, got {x1_20k:.2} dB"
+        (-13.0..-7.0).contains(&x1_20k),
+        "expected x1 20 kHz near -10 dB, got {x1_20k:.2} dB"
     );
     assert!(
-        x2_10k < -25.0,
-        "expected x2 10 kHz < -25 dB, got {x2_10k:.2} dB"
+        (-13.0..-7.0).contains(&x2_10k),
+        "expected x2 10 kHz near -10 dB, got {x2_10k:.2} dB"
     );
     assert!(
         (x1_20k - x2_10k).abs() < 2.5,
@@ -928,17 +936,17 @@ fn unipolar_modulation_only_shortens_delay() {
         max_fs / NOMINAL_FS_X1
     );
 
-    // Verify linear DEPTH=50 midpoint (`[SCH p. 12]`: DEPTH 50 -> 0..-3 V -> ~1.25x VCO)
+    // Independent video check at TIME 263, DEPTH 43 (cW2VDLDs4Wc).
     let mut vco_mid = VcoLfo::new(sr, 0.0);
     let mut mid_max = 0.0f64;
     for _ in 0..96_000 {
-        let (fs, _) = vco_mid.step(60.0, 50.0, true, false, false, 1.0, sr);
+        let (fs, _) = vco_mid.step(60.0, 43.0, true, false, false, 1.0, sr);
         mid_max = mid_max.max(fs);
     }
     let mid_ratio = mid_max / NOMINAL_FS_X1;
     assert!(
-        (mid_ratio - 1.2525).abs() < 0.02,
-        "expected linear DEPTH=50 midpoint ~1.25x VCO (`[SCH p. 12]`), got {mid_ratio:.4}x"
+        (263.0 / mid_ratio - 224.0).abs() < 3.0,
+        "expected about 224 ms minimum at DEPTH 43, got {mid_ratio:.4}x"
     );
 }
 
@@ -1108,5 +1116,129 @@ fn render_ui_screenshot() {
         let path = format!("/tmp/delayland_c_{tag}.ppm");
         save_ppm(&path, &rgba, w, h);
         println!("Saved {tag} ({w}x{h}) -> {path}");
+    }
+}
+
+#[test]
+fn measured_lamp_periods_and_free_running_clock() {
+    for (rate, period) in [
+        (9., 17.1),
+        (12., 13.36),
+        (22., 8.26),
+        (38., 3.17),
+        (45., 2.11),
+        (87., 0.205),
+    ] {
+        assert!((VcoLfo::rate_to_hz(rate) * period - 1.).abs() < 0.01);
+    }
+    let mut dsp = DelaylandDsp::new(44100.);
+    let mut p = DelaylandParams::default().snapshot_channel();
+    p.delay_time_ms = 332.;
+    p.mod_rate = 22.;
+    p.mod_on = false;
+    dsp.snap_controls(&p, 0., false);
+    let mut prev = false;
+    let mut flashes = vec![];
+    for i in 0..(44100 * 5) {
+        dsp.process_frame(0., 0., &p, StereoMode::Mixed, 0., false, true);
+        if dsp.clock_lit() && !prev {
+            flashes.push(i);
+        }
+        prev = dsp.clock_lit();
+        if i == 44100 {
+            assert!(dsp.rate_lit());
+        }
+    }
+    assert!(!dsp.rate_lit());
+    assert_eq!(flashes.len(), 16);
+    assert!(
+        flashes
+            .windows(2)
+            .all(|t| ((t[1] - t[0]) as f64 / 44.1 - 332.).abs() < 0.1)
+    );
+}
+
+#[test]
+fn hold_minimum_and_release_keep_the_original_phrase_in_phase() {
+    let mut p = DelaylandParams::default().snapshot_channel();
+    p.mod_on = false;
+    p.feedback = 0.;
+    p.delay_only = true;
+    p.delay_time_ms = 9.9;
+    p.time_x2 = true;
+    assert!(!p.hold_available());
+    p.delay_time_ms = 10.;
+    assert!(p.hold_available());
+    let mut ch = Sde3000Channel::new(48_000., 0.);
+    ch.snap_controls(&p);
+    for n in 0..4000 {
+        ch.process_sample((n as f64 * 0.12).sin() * 0.2, &p);
+    }
+    p.hold = true;
+    for _ in 0..1477 {
+        ch.process_sample(0., &p);
+    }
+    let mut frozen = ch.clone();
+    let mut released = p;
+    released.hold = false;
+    for _ in 0..930 {
+        let y = ch.process_sample(0., &released);
+        assert_eq!(y, frozen.process_sample(0., &p));
+    }
+}
+
+#[test]
+fn bypass_impulse_matches_reported_latency_at_every_rate() {
+    for (sr, delay) in [
+        (44100., 20),
+        (48000., 20),
+        (88200., 0),
+        (96000., 0),
+        (192000., 0),
+    ] {
+        let mut dsp = DelaylandDsp::new(sr);
+        let p = DelaylandParams::default().snapshot_channel();
+        dsp.snap_controls(&p, 0., true);
+        assert_eq!(dsp.latency(), delay);
+        for n in 0..64 {
+            let input = if n == 0 { 0.25 } else { 0. };
+            let (l, r) = dsp.process_frame(input, -input, &p, StereoMode::Mixed, 0., true, true);
+            let want = if n == delay { 0.25 } else { 0. };
+            assert!((l - want).abs() < 1e-6 && (r + want).abs() < 1e-6);
+        }
+    }
+}
+
+#[test]
+fn power_discards_the_tail_but_bypass_keeps_it() {
+    let ch = ChannelParams {
+        delay_time_ms: 100.,
+        feedback: 0.,
+        delay_out: 60.,
+        mod_on: false,
+        ..DelaylandParams::default().snapshot_channel()
+    };
+    for power in [true, false] {
+        let mut dsp = DelaylandDsp::new(48_000.);
+        dsp.snap_controls(&ch, 0., false);
+        let mut peak = 0.0_f32;
+        for i in 0..7_000 {
+            let off = (500..3_000).contains(&i);
+            dsp.set_power(power || !off);
+            let x = if i == 0 || i == 1_000 { 0.25 } else { 0. };
+            let (y, _) =
+                dsp.process_frame(x, x, &ch, StereoMode::DelayOnly, 0., off && power, false);
+            if i == 1020 {
+                assert_eq!(y, 0.25);
+            }
+            if i > 4_000 {
+                peak = peak.max(y.abs());
+            }
+        }
+        if power {
+            assert!(peak > 0.01);
+        } else {
+            assert!(peak < 1e-5);
+        }
     }
 }

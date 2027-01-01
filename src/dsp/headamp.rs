@@ -3,7 +3,7 @@
 //! Reference: Roland SDE-3000 Service Notes (Feb 5, 1984), p. 19 (`[SCH]`):
 //! - `UNIGAIN` rear switch: `+4 dBm` (unity reference) or `-20 dBm` (+24 dB analog sensitivity).
 //! - `TR120` (`2SC1583F` dual matched NPN differential head amp):
-//!   - Coupling HPF `C8 = 10 µF`, `R6 = 820 Ω` -> `f_c = 19.4 Hz`.
+//!   - Effective input coupling HPF set to 1.5 Hz from low-frequency response.
 //!   - Variable gain feedback `VR1 = 100 kΩ` bypassed by `C9 = 22 pF` -> subtle
 //!     ultrasonic rolloff pole whose frequency drops as gain increases.
 //! - Calibrated rail headroom: `1.0` digital (`0 dBFS`) corresponds to `±9.5 V`
@@ -17,14 +17,13 @@ use crate::dsp::biquad::Biquad;
 /// Hardware ablation flag: enable discrete `TR120`/`TR121` analog saturation.
 pub const ENABLE_HEADAMP_SATURATION: bool = true;
 
-/// Hardware ablation flag: enable `C8/R6` (19.4 Hz), bootstrap LF warmth, and `C9/VR1` ultrasonic pole.
+/// Hardware ablation flag: enable input coupling and `C9/VR1` ultrasonic pole.
 pub const ENABLE_HEADAMP_FR: bool = true;
 
 #[derive(Clone, Debug)]
 pub struct HeadAmp {
     sr: f64,
     coupling_hpf: Biquad,
-    bootstrap_lf: Biquad,
     miller_lpf: Biquad,
     miller_active: bool,
     last_gain_db: f64,
@@ -43,13 +42,12 @@ impl HeadAmp {
         let mut s = Self {
             sr,
             coupling_hpf: Biquad::bypass(),
-            bootstrap_lf: Biquad::bypass(),
             miller_lpf: Biquad::bypass(),
             miller_active: false,
             last_gain_db: f64::NAN,
             cached_lin_gain: 1.0,
         };
-        s.configure(sr, 0.0);
+        s.reset(sr);
         s
     }
 
@@ -58,14 +56,10 @@ impl HeadAmp {
         // Input DC coupling C1 = 10 uF into 47 kOhm -> sub-Hz (~0.34 Hz; 1.5 Hz
         // blocks DC while remaining <0.02 dB flat at 20 Hz, matching SDE_IR_off_off.wav!).
         self.coupling_hpf = Biquad::from_analog_1st_hpf(sr, 1.5);
-        // Discrete amplifier bootstrap circuit added by Yoshi Ikegami during final
-        // sound check for rich low end (`[MAN][INFER]`): subtle +0.30 dB low warmth @ 95 Hz.
-        self.bootstrap_lf = Biquad::peaking_eq(sr, 95.0, 0.65, 0.30);
         self.last_gain_db = f64::NAN;
         self.cached_lin_gain = 1.0;
         self.update_gain_pole(0.0);
         self.coupling_hpf.reset();
-        self.bootstrap_lf.reset();
         self.miller_lpf.reset();
     }
 
@@ -116,7 +110,6 @@ impl HeadAmp {
         let mut y = x * self.cached_lin_gain;
         if ENABLE_HEADAMP_FR {
             y = self.coupling_hpf.process(y);
-            y = self.bootstrap_lf.process(y);
             if self.miller_active {
                 y = self.miller_lpf.process(y);
             }
@@ -260,10 +253,11 @@ impl AnalogPhaseInverter {
             self.mix -= self.step;
         }
 
+        // Keep the unselected analog branch tracking the live signal.
+        let inv = self.inv_gain * self.inv_lf_pole.process(self.inv_hf_pole.process(x));
         if self.mix <= 0.0 {
             x
         } else {
-            let inv = self.inv_gain * self.inv_lf_pole.process(self.inv_hf_pole.process(x));
             if self.mix >= 1.0 {
                 inv
             } else {

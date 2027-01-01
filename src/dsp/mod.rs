@@ -34,6 +34,11 @@ pub struct DelaylandDsp {
     /// Click-free bypass crossfade (`0.0` = active, `1.0` = true bypass).
     bypass_mix: f64,
     bypass_step: f64,
+    bypass_delay: [[f64; 2]; 20],
+    bypass_pos: usize,
+    latency: usize,
+    powered: bool,
+    powered_down: bool,
 }
 
 impl Default for DelaylandDsp {
@@ -49,6 +54,11 @@ impl DelaylandDsp {
             left: Sde3000Channel::new(host_sr, 0.0),
             right: Sde3000Channel::new(host_sr, 0.37),
             bypass_mix: 0.0,
+            bypass_delay: [[0.0; 2]; 20],
+            bypass_pos: 0,
+            latency: 0,
+            powered: true,
+            powered_down: false,
             bypass_step: 1.0 / (0.005 * host_sr.max(1000.0)),
         };
         s.reset(host_sr);
@@ -60,10 +70,16 @@ impl DelaylandDsp {
         self.right.reset(host_sr, 0.37);
         self.bypass_step = 1.0 / (0.005 * host_sr.max(1000.0));
         self.bypass_mix = 0.0;
+        self.powered = true;
+        self.powered_down = false;
+        self.latency = if host_sr <= 50_000.0 { 20 } else { 0 };
+        self.bypass_delay.fill([0.0; 2]);
+        self.bypass_pos = 0;
     }
 
     /// Real-time-safe memory flush (MIDI CC 120 All Sound Off).
     pub fn all_sound_off(&mut self) {
+        self.bypass_delay.fill([0.0; 2]);
         self.left.clear_audio_memory();
         self.right.clear_audio_memory();
     }
@@ -75,6 +91,14 @@ impl DelaylandDsp {
         r.delay_time_ms = (base.delay_time_ms + stereo_offset_ms).clamp(0.0, 1500.0);
         self.right.snap_controls(&r);
         self.bypass_mix = if bypass { 1.0 } else { 0.0 };
+    }
+
+    /// Drop the tail only after the fade to the latency-aligned dry path.
+    pub fn set_power(&mut self, on: bool) {
+        self.powered = on;
+        if on {
+            self.powered_down = false;
+        }
     }
 
     /// Process one stereo (or mono-duplicated) frame at host sample rate.
@@ -95,13 +119,31 @@ impl DelaylandDsp {
         let xr = f64::from(sanitize_f32(in_r));
 
         // Smooth 5 ms bypass crossfade so toggling bypass never clicks or silences audio
-        let target_byp = if bypass { 1.0 } else { 0.0 };
+        let target_byp = if bypass || !self.powered { 1.0 } else { 0.0 };
         if (self.bypass_mix - target_byp).abs() <= self.bypass_step {
             self.bypass_mix = target_byp;
         } else if self.bypass_mix < target_byp {
             self.bypass_mix += self.bypass_step;
         } else {
             self.bypass_mix -= self.bypass_step;
+        }
+
+        // Match the round-trip FIR delay in bypass to avoid a comb during fades.
+        let [dry_l, dry_r] = if self.latency == 0 {
+            [xl, xr]
+        } else {
+            let dry = self.bypass_delay[self.bypass_pos];
+            self.bypass_delay[self.bypass_pos] = [xl, xr];
+            self.bypass_pos = (self.bypass_pos + 1) % self.latency;
+            dry
+        };
+        if !self.powered && self.bypass_mix == 1.0 {
+            if !self.powered_down {
+                self.left.clear_audio_memory();
+                self.right.clear_audio_memory();
+                self.powered_down = true;
+            }
+            return (dry_l as f32, dry_r as f32);
         }
 
         let mut pl = *base;
@@ -128,11 +170,23 @@ impl DelaylandDsp {
             (yl, yr)
         };
 
-        let out_l = wet_l + self.bypass_mix * (xl - wet_l);
-        let out_r = wet_r + self.bypass_mix * (xr - wet_r);
+        let out_l = wet_l + self.bypass_mix * (dry_l - wet_l);
+        let out_r = wet_r + self.bypass_mix * (dry_r - wet_r);
 
         #[allow(clippy::cast_possible_truncation)]
         (sanitize_f32(out_l as f32), sanitize_f32(out_r as f32))
+    }
+
+    pub fn latency(&self) -> u32 {
+        self.latency as u32
+    }
+
+    pub fn rate_lit(&self) -> bool {
+        self.left.vco_lfo.lamp_on()
+    }
+
+    pub fn clock_lit(&self) -> bool {
+        self.left.clock_lit
     }
 
     /// Peak input level normalized to `1.0` = `±9.5 V` (`+6 dB` red LED) for UI meter.
@@ -166,6 +220,6 @@ impl DelaylandDsp {
     #[inline]
     #[must_use]
     pub fn is_sleeping(&self) -> bool {
-        self.left.is_sleeping() && self.right.is_sleeping()
+        self.powered_down || (self.left.is_sleeping() && self.right.is_sleeping())
     }
 }

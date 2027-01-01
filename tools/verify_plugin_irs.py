@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Compare Delayland's rendered impulse responses against the 4 real Roland SDE-3000
-hardware impulse responses in `impulse_response/SDE_IR_*.wav`.
+hardware impulse responses in `impulse_response/gearspace/SDE_IR_*.wav`.
 
 Generates exact RMS dB error metrics across passband and transition bands, spot
-frequency deltas, and a 4-panel comparison PNG in the scratch directory.
+frequency deltas, and a 4-panel comparison PNG in docs/ by default.
 """
 import os
 import subprocess
@@ -18,6 +18,8 @@ import matplotlib.pyplot as plt
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RENDER_BIN = os.path.join(REPO, "target", "release", "delayland-render")
 IR_DIR = os.path.join(REPO, "impulse_response", "gearspace")
+if not os.path.isdir(IR_DIR):
+    IR_DIR = os.path.dirname(IR_DIR)
 
 CASES = [
     ("TIME x1 / FILTER OFF", "ir-x1-off", "SDE_IR_off_off.wav", (30.0, 20000.0)),
@@ -98,7 +100,7 @@ def main():
             )
 
             ax.semilogx(freqs, hw_db, label="Hardware SDE-3000 IR", lw=1.8, color="#f2994a")
-            ax.semilogx(freqs, sim_db, label="Delayland DSP", lw=1.4, ls="--", color="#52f4e8")
+            ax.semilogx(freqs, sim_db, label="Delayland DSP", lw=1.4, ls="--", color="#006c74")
             ax.set_title(f"{label}  (RMS err: {rms_err:.2f} dB)", fontsize=10.5)
             ax.set_xlim(20, hw_sr / 2)
             ax.set_ylim(-60, 6)

@@ -82,6 +82,17 @@ pub struct ChannelParams {
     pub delay_only: bool,
 }
 
+impl ChannelParams {
+    /// Nominal panel time, independent of the instantaneous LFO excursion.
+    pub fn panel_ms(&self) -> f64 {
+        self.delay_time_ms * if self.time_x2 { 2.0 } else { 1.0 } * self.time_expand
+    }
+
+    pub fn hold_available(&self) -> bool {
+        self.panel_ms() >= 20.0 - 1e-5
+    }
+}
+
 /// Convert front-panel `FEEDBACK` (`0..99`) to loop gain (`80` = exact `1.000`).
 #[inline]
 #[must_use]
@@ -181,8 +192,9 @@ pub struct Sde3000Channel {
 
     /// Frozen loop pointer & length when `HOLD` is engaged.
     hold_active: bool,
-    hold_loop_len: usize,
-    hold_read_offset: usize,
+    clock_phase: f64,
+    pub clock_lit: bool,
+    meter_release: f64,
 
     /// Idle sleep detector (`performance.md` #10).
     silent_frames: usize,
@@ -248,8 +260,9 @@ impl Sde3000Channel {
             tap_xfade: 1.0,
             tap_xfade_step: 1.0 / 512.0,
             hold_active: false,
-            hold_loop_len: 4355,
-            hold_read_offset: 0,
+            clock_phase: 0.0,
+            clock_lit: false,
+            meter_release: 1.0,
             silent_frames: 0,
             is_sleeping: false,
             tail_energy: 0.0,
@@ -296,7 +309,7 @@ impl Sde3000Channel {
         self.fb_phase.reset(self.internal_sr, 48_229.0, 3.4);
         self.gain_alpha = 1.0 - (-1.0 / (0.004 * self.internal_sr)).exp();
         self.unigain_out_alpha = self.gain_alpha;
-        self.tap_xfade_step = 1.0 / (0.012 * NOMINAL_FS_X1);
+        self.meter_release = (-1.0 / (0.08 * self.internal_sr)).exp();
 
         self.clear_audio_memory();
     }
@@ -312,6 +325,7 @@ impl Sde3000Channel {
         self.downsampler.reset();
         self.direct_align_buf = [0.0; 32];
         self.direct_align_pos = 0;
+        self.headamp.reset(self.internal_sr);
         self.emph_filter.clear_state();
         self.lpf1.clear_state();
         self.lpf2.clear_state();
@@ -325,7 +339,8 @@ impl Sde3000Channel {
         self.zoh_prev = 0.0;
         self.fb_state = 0.0;
         self.hold_active = false;
-        self.hold_read_offset = 0;
+        self.clock_phase = 0.0;
+        self.clock_lit = false;
         self.tail_energy = 0.0;
         self.silent_frames = 0;
         self.is_sleeping = false;
@@ -392,14 +407,14 @@ impl Sde3000Channel {
         // Idle sleep check (`performance.md` #10):
         // Never sleep if HOLD is active, FEEDBACK is near/above unity (self-oscillation),
         // or input has energy.
-        let can_sleep = !p.hold && p.feedback < 76.0;
+        let holding = p.hold && (self.hold_active || p.hold_available());
+        let can_sleep = !holding && p.feedback < 76.0;
         if x.abs() > 1.0e-6 || !can_sleep {
             self.silent_frames = 0;
             self.is_sleeping = false;
         } else if self.is_sleeping {
             // Keep LFO phase ticking cheaply so LED & chorus stay alive
-            let lfo_hz = VcoLfo::rate_to_hz(p.mod_rate);
-            let (_, led) = self.vco_lfo.step(
+            let (fs, led) = self.vco_lfo.step(
                 p.mod_rate,
                 p.mod_depth,
                 p.mod_on,
@@ -408,7 +423,9 @@ impl Sde3000Channel {
                 p.time_expand,
                 self.host_sr,
             );
-            let _ = lfo_hz;
+            self.active_delay_samples = Self::delay_ms_to_dram_samples(p.delay_time_ms);
+            self.tap_xfade = 1.0;
+            self.tick_clock(fs / self.host_sr);
             self.last_lfo_led = led;
             self.last_input_peak = 0.0;
             return 0.0;
@@ -416,9 +433,14 @@ impl Sde3000Channel {
 
         // Update digital address target (front-panel TIME) with click-free 12 ms tap crossfade
         let target_samples = Self::delay_ms_to_dram_samples(p.delay_time_ms);
-        if target_samples != self.active_delay_samples && self.tap_xfade >= 0.999 {
+        if !self.hold_active
+            && target_samples != self.active_delay_samples
+            && self.tap_xfade >= 0.999
+        {
             self.old_delay_samples = self.active_delay_samples;
             self.active_delay_samples = target_samples;
+            self.tap_xfade_step =
+                p.time_expand * if p.time_x2 { 2.0 } else { 1.0 } / (0.012 * NOMINAL_FS_X1);
             self.tap_xfade = 0.0;
         }
 
@@ -428,13 +450,8 @@ impl Sde3000Channel {
             let (d1, w1) = self.process_internal_tick(u1, p);
             let wet = self.downsampler.process(w0, w1);
 
-            if p.delay_only {
-                wet
-            } else {
-                // Phase-align direct signal with the 11-host-sample FIR group delay
-                let direct_host = self.align_direct_2x(d0, d1);
-                direct_host + wet
-            }
+            let direct_host = self.align_direct_2x(d0, d1);
+            if p.delay_only { wet } else { direct_host + wet }
         } else {
             let (direct, wet) = self.process_internal_tick(x, p);
             if p.delay_only { wet } else { direct + wet }
@@ -511,11 +528,12 @@ impl Sde3000Channel {
         if m_abs > self.last_input_peak {
             self.last_input_peak = m_abs;
         } else {
-            self.last_input_peak *= 0.9994;
+            self.last_input_peak *= self.meter_release;
         }
 
         // 3. MIX summing amp (TR121): Direct input + Feedback Return
-        let mix_in = if p.hold {
+        let holding = p.hold && (self.hold_active || p.hold_available());
+        let mix_in = if holding {
             // During HOLD, feedback input to DRAM is frozen; MIX still accepts
             // audio smoothly for monitoring when HOLD releases
             self.fb_state
@@ -545,6 +563,7 @@ impl Sde3000Channel {
 
         // 7. Variable-Sample-Rate S/H + 12+2-bit Companding DRAM + Output ZOH
         let clock_step = (vco_fs / self.internal_sr).clamp(0.01, 0.98);
+        self.tick_clock(clock_step);
         self.vco_phase += clock_step;
 
         let zoh_out = if self.vco_phase >= 1.0 {
@@ -566,7 +585,7 @@ impl Sde3000Channel {
 
             self.compander.update_vco_sr(vco_fs);
             self.zoh_prev = self.zoh_curr;
-            self.zoh_curr = self.clock_dram_strobe(sample_at_strobe, p.hold);
+            self.zoh_curr = self.clock_dram_strobe(sample_at_strobe, holding);
 
             // Exact sub-sample integrated ZOH step: eliminates host-vs-VCO clock beating
             // while preserving 100% of the authentic physical sinc(pi*f/f_vco) aperture!
@@ -610,35 +629,38 @@ impl Sde3000Channel {
         )
     }
 
+    // Green lamp flashes for about one frame at 30 fps in cW2VDLDs4Wc.
+    #[inline]
+    fn tick_clock(&mut self, ticks: f64) {
+        self.clock_phase += ticks;
+        let length = self.active_delay_samples as f64;
+        if self.clock_phase >= length {
+            self.clock_phase %= length;
+        }
+        self.clock_lit = self.clock_phase < 0.035 * NOMINAL_FS_X1;
+    }
+
     /// Execute one hardware DRAM VCO clock strobe:
     /// - Writes new 12+2-bit word (unless `HOLD` is engaged)
     /// - Reads delayed 12+2-bit word (with click-free dual-tap crossfade on time change)
     /// - Expands back through `AM6012` D/A + `HI-303` range attenuator.
     #[inline]
     fn clock_dram_strobe(&mut self, analog_in: f64, hold: bool) -> f64 {
-        // Handle HOLD state transitions
-        if hold && !self.hold_active {
-            self.hold_active = true;
-            self.hold_loop_len = self.active_delay_samples.clamp(1, DRAM_SIZE - 4);
-            self.hold_read_offset = 0;
-        } else if !hold && self.hold_active {
-            self.hold_active = false;
-        }
-
-        if self.hold_active {
-            // HOLD inhibits DRAM writes while VCO continues clocking the frozen segment!
-            // Modulating VCO or rear VR8 pitch-shifts the frozen loop verbatim!
-            let loop_len = self.hold_loop_len.max(1);
-            let read_idx = self
-                .write_ptr
-                .wrapping_sub(loop_len)
-                .wrapping_add(self.hold_read_offset)
-                & DRAM_MASK;
-            self.hold_read_offset += 1;
-            if self.hold_read_offset >= loop_len {
-                self.hold_read_offset = 0;
+        self.hold_active = hold;
+        if hold {
+            // Recirculate the original bits, without sampling or requantizing.
+            // A rolling representation of the frozen segment keeps the next
+            // read in phase on release, including midway through the phrase.
+            let idx = self.write_ptr.wrapping_sub(self.active_delay_samples) & DRAM_MASK;
+            let out = self.read_dram(idx);
+            if ENABLE_COMPANDING_PCM {
+                self.dram[self.write_ptr] = self.dram[idx];
+            } else {
+                self.dram_float[self.write_ptr] = self.dram_float[idx];
             }
-            return self.read_dram(read_idx);
+            self.write_ptr = (self.write_ptr + 1) & DRAM_MASK;
+            self.tap_xfade = 1.0;
+            return out;
         }
 
         // Normal recording: encode via 12+2-bit companding SAR ADC -> write DRAM

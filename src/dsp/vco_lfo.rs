@@ -8,7 +8,7 @@
 //!   - `TIME ×2` (`128 MSCK/sample`): `f_s2 = 21,772.76 Hz` (max `3,010.0 ms`)
 //! - Rear `TIME ×1.0–×1.5` (`VR8`): slows VCO down to `1.858 MHz`
 //!   (`f_s1 = 29,030.3 Hz`, `f_s2 = 14,515.2 Hz`, max `4,515 ms` -> real VSR aliasing!).
-//! - LFO (`IC47 BA662A`): exponential triangle wave `0.05 Hz .. 10.0 Hz` (`RATE 0..99`).
+//! - LFO (`IC47 BA662A`): triangle with calibrated RATE law `0.05 Hz .. 10.0 Hz` (`RATE 0..99`).
 //! - **Unipolar Modulation (`IC49A`):** `0 V to -6 V` (`DEPTH 0..99`), sweeping the
 //!   VCO **upward only** (`1.0x .. 1.5x` clock frequency), which shortens delay time
 //!   from `100%` down to `66.7%` (at `DEPTH = 99`).
@@ -22,8 +22,7 @@ pub const NOMINAL_FS_X1: f64 = 65_536.0 / 1.505; // 43,545.51495 Hz
 /// Nominal factory-calibrated `TIME ×2` sampling frequency (`[SCH][MAN]`).
 pub const NOMINAL_FS_X2: f64 = 65_536.0 / 3.010; // 21,772.75748 Hz
 
-/// Hardware ablation flag: enable subtle 4-diode `D38–D41` linearizer S-curve
-/// residual and ultra-slow analog LC VCO thermal wander.
+/// Hardware ablation flag: enable measured clock curvature and ultra-slow analog LC VCO thermal wander.
 pub const ENABLE_VCO_ANALOG_NONLINEARITY: bool = true;
 
 #[derive(Clone, Debug)]
@@ -73,12 +72,32 @@ impl VcoLfo {
         self.cv_alpha = 1.0 - (-1.0 / (0.004 * internal_sr.max(1000.0))).exp();
     }
 
-    /// Exponential `RATE 0..99` -> `0.05 Hz .. 10.0 Hz` (`[MAN]` spec).
+    /// Log interpolation between RATE lamp periods in the two SDE-3000 clips.
+    /// The low end differs between units. Retain the manual endpoints.
+    /// Called only when the panel value changes.
     #[inline]
     #[must_use]
     pub fn rate_to_hz(rate: f64) -> f64 {
-        let r = rate.clamp(0.0, 99.0) / 99.0;
-        0.05 * 200.0_f64.powf(r)
+        const POINTS: [(f64, f64); 9] = [
+            (0.0, 0.05),
+            (9.0, 1.0 / 17.1),
+            (12.0, 1.0 / 13.3),
+            (16.0, 1.0 / 10.3),
+            (22.0, 1.0 / 8.26),
+            (38.0, 1.0 / 3.17),
+            (45.0, 1.0 / 2.11),
+            (87.0, 4.87),
+            (99.0, 10.0),
+        ];
+        let r = rate.clamp(0.0, 99.0);
+        let mut prev = POINTS[0];
+        for &(key, hz) in &POINTS[1..] {
+            if r <= key {
+                return prev.1 * (hz / prev.1).powf((r - prev.0) / (key - prev.0));
+            }
+            prev = (key, hz);
+        }
+        prev.1
     }
 
     /// Unipolar triangle LFO value in `[0.0, 1.0]` for current phase.
@@ -117,7 +136,7 @@ impl VcoLfo {
             self.lfo_phase -= 1.0;
         }
 
-        // Ultra-slow analog LC tank thermal drift (~0.067 Hz, ±0.035%)
+        // Ultra-slow analog LC tank thermal drift (~0.067 Hz, ±0.01%)
         self.drift_phase += 0.067 * inv_sr;
         if self.drift_phase >= 1.0 {
             self.drift_phase -= 1.0;
@@ -127,7 +146,7 @@ impl VcoLfo {
         let tri = if invert_cv { 1.0 - raw_tri } else { raw_tri };
 
         // Linear depth law (`[SCH p. 12]` IC48 BA662A + RM-8):
-        // DEPTH = 50 -> 0..-3 V (midpoint 1.25x VCO), DEPTH = 99 -> 0..-6 V (1.50x VCO).
+        // DEPTH = 50 -> 0..-3 V, DEPTH = 99 -> 0..-6 V (1.50x VCO).
         let d_norm = depth.clamp(0.0, 99.0) * (1.0 / 99.0);
 
         let target_cv = if mod_on { d_norm * tri } else { 0.0 };
@@ -141,8 +160,10 @@ impl VcoLfo {
         // from 100% down to 66.7%!).
         let cv = self.smoothed_mod_cv;
         let vco_mod_ratio = if ENABLE_VCO_ANALOG_NONLINEARITY {
-            // Subtle residual S-curve (~2.5% peak deviation) from 4-breakpoint diode shaper
-            let shaped_cv = cv + 0.03 * (cv * (1.0 - cv) * (2.0 * cv - 1.0));
+            // Fit to echo lag vs. triangle phase at TIME 120, RATE 12.
+            // Normalize the excursion to 1/3 at full CV (service limit).
+            const CURVATURE: f64 = 0.17;
+            let shortened = cv * (1.0 + CURVATURE) / (3.0 * (1.0 + CURVATURE * cv));
             // Fast parabolic sine approximation on drift_phase in [0, 1) (zero trig calls!)
             let dp = self.drift_phase;
             let drift_wave = if dp < 0.5 {
@@ -152,8 +173,8 @@ impl VcoLfo {
                 let u = (dp - 0.5) * 2.0;
                 -4.0 * u * (1.0 - u)
             };
-            let drift = 1.0 + 0.00035 * drift_wave;
-            (1.0 + 0.5 * shaped_cv) * drift
+            let drift = 1.0 + 0.0001 * drift_wave;
+            drift / (1.0 - shortened)
         } else {
             1.0 + 0.5 * cv
         };
@@ -167,6 +188,11 @@ impl VcoLfo {
 
         // LED pulse tracks the primary (non-inverted) LFO triangle
         (vco_fs, raw_tri)
+    }
+
+    /// The RATE lamp is driven by the oscillator square wave, even with MOD off.
+    pub fn lamp_on(&self) -> bool {
+        self.lfo_phase < 0.5
     }
 
     /// Synchronize LFO phase from another unit (used in `Dual Stereo (INV CV)`
