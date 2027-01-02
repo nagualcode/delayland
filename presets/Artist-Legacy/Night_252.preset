@@ -1,7 +1,7 @@
 name = "Night 252"
 uuid = "b7fb26ca-f61b-599a-a198-749c7d992573"
 category = "Artist Legacy"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "Reported 252 ms lead setting. Unreported switches assumed off."
 default = false
 

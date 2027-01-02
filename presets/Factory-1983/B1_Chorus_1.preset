@@ -1,7 +1,7 @@
 name = "B-1 Chorus 1"
 uuid = "0f1a074d-5f52-5e32-abbb-47d3ccd40b92"
 category = "1983 Factory"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "1983 manual #5: 26 ms"
 default = false
 

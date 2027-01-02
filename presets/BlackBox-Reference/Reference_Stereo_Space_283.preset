@@ -1,7 +1,7 @@
 name = "Stereo Space Echo"
 uuid = "311d20f1-8803-50df-9d03-27ed3e40c8a0"
 category = "Classic Delays"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "283 ms"
 default = false
 

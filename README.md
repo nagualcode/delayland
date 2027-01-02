@@ -1,8 +1,8 @@
-# Delayland
+# Yoshidelay 3000 (YD-3000)
 
 White-box circuit reconstruction of the **1983 Roland SDE-3000 Digital Delay**, built in tribute to lead designer **Yoshi Ikegami**.
 
-![Delayland showing factory A-1](docs/rack.png)
+![Yoshidelay 3000 showing factory A-1](docs/rack.png)
 
 Select **BANK A/B** and tap **1–4** to recall a panel setting. Hold a number for two seconds to save an edit in the session. Hold a rocker to repeat or use Shift for steps of ten. Double-click INPUT for unity. The lower strip provides host sync, routing and the full preset library.
 
@@ -12,9 +12,13 @@ See the [hardware measurements and listening notes](docs/CALIBRATION.md) for the
 
 [GitHub releases](https://github.com/nagualcode/delayland/releases) provide CLAP and VST3 for Windows x64, Linux x64 and Apple Silicon. macOS also includes AUv2. Verify the ZIP against SHA256SUMS.txt and copy each complete bundle into the corresponding host scan directory. macOS uses ad hoc signing. The binaries are not notarized.
 
+### Upgrading from Delayland
+
+Replace the older Delayland bundles before rescanning. The new bundles are named Yoshidelay 3000. The internal crate, bundle ID and AU manufacturer and subtype retain their previous identifiers for session continuity. Keep a backup of existing sessions until you have checked recall in your host.
+
 ## Architecture
 
-Delayland models the complete analog-digital-analog (ADA) signal path from the Roland SDE-3000 Service Notes (Feb 5, 1984) and hardware impulse response measurements:
+Yoshidelay 3000 models the complete analog-digital-analog (ADA) signal path from the Roland SDE-3000 Service Notes (Feb 5, 1984) and hardware impulse response measurements:
 
 - **Input & Head Amp (`TR120 2SC1583F`, `TR121 2SA970`):** Rear `UNIGAIN` (`+4 dBm` / `-20 dBm`), `INPUT ATT` (`VR1 100 kΩ` + `C9 = 22 pF` ultrasonic pole, effective 1.5 Hz coupling HPF), and smooth Class-A/AB rail saturation (`±9.5 V` TP-1 reference).
 - **Pre-emphasis / De-emphasis (`TR122` / `TR125`):** Exact mirror analog shelves (`f_z = 2,567 Hz`, `f_p = 10,610 Hz`, `±12.33 dB`) bracketing the anti-aliasing filter and converters.
@@ -25,7 +29,9 @@ Delayland models the complete analog-digital-analog (ADA) signal path from the R
 
 ## Preset Library
 
-The library includes eight [1983 memories](docs/CIRCUIT.md#5-factory-presets-8-memories-man), six vintage reference settings, six artist studies, two dual racks and two experimental patches. Use the arrows to browse all 24. Clicking the title reloads the original library setting, even after a panel memory has been overwritten.
+The library includes eight [1983 memories](docs/CIRCUIT.md#5-factory-presets-8-memories-man), six vintage reference settings, six artist studies, two dual racks and two experimental patches. Use the arrows to browse all 24. Click the preset title to open the library. Select a tile to load that preset and return to the rack. **Close** or **Esc** returns with your edits intact. Release HOLD before recalling a sound.
+
+![YD-3000 preset library](docs/presets.png)
 
 ## Building & Testing
 

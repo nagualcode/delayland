@@ -1,7 +1,7 @@
 name = "Vintage Stereo"
 uuid = "f4cec903-17a2-514d-8300-7fcccdc7eb51"
 category = "Classic Delays"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "500 ms"
 default = false
 

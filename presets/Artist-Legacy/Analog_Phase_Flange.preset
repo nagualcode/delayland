@@ -1,7 +1,7 @@
 name = "Analog Phase Flange"
 uuid = "6f8906fd-e0e0-5816-916f-84983b4dbddf"
 category = "Artist Legacy"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "TR43/TR78 discrete phase inverters in rich jet comb."
 default = false
 

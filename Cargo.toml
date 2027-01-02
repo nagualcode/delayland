@@ -1,10 +1,10 @@
 [package]
 name = "delayland"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "MIT"
 authors = ["Jardim Sonoro", "nagualcode"]
-description = "White-box circuit reconstruction of the 1983 Roland SDE-3000 digital delay."
+description = "Yoshidelay 3000 (YD-3000) circuit reconstruction of the 1983 Roland SDE-3000 digital delay."
 
 [lib]
 name = "delayland"

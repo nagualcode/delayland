@@ -1,7 +1,7 @@
 name = "B-4 Sound On Sound"
 uuid = "f71ecf38-2b13-5058-8522-aa3a382c313d"
 category = "1983 Factory"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "1983 manual #8: 3000 ms (TIME x2)"
 default = false
 

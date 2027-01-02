@@ -1,7 +1,7 @@
 name = "Twin 400 800"
 uuid = "4af64170-ebf0-529a-8957-c018934bb2ab"
 category = "Dual Rack"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "Long right return with opposing clock modulation."
 default = false
 

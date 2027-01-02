@@ -1,7 +1,7 @@
 name = "A-2 Echo Slow Attack"
 uuid = "086b3882-9907-5645-af3f-08bc45b34bbe"
 category = "1983 Factory"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "1983 manual #2: 300 ms"
 default = false
 

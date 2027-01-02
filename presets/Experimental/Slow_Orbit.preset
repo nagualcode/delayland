@@ -1,7 +1,7 @@
 name = "Slow Orbit"
 uuid = "196969a9-b728-553c-b7ed-dad2acf6b2f6"
 category = "Experimental"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "Full-depth clock sweep from the second test video."
 default = false
 

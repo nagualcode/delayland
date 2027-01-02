@@ -1,13 +1,13 @@
 # SDE-3000 calibration
 
-![Delayland factory A-1](rack.png)
+![Yoshidelay 3000 factory A-1](rack.png)
 
 ## Panel and listening
 
 The alloy face, rockers and key surfaces use the supplied photos 5793206 and 5793209 in `design/`. The plugin embeds PNG copies in `assets/rack/`. The display, lamps, level meter and knob follow the running instance. The lower strip provides rear-panel and DAW controls.
 
 - Select bank A (red) or B (green), then tap 1–4. Hold the number for two seconds to write the panel. A flash confirms the write. The five displayed values and five switches belong to the memory. Input, routing and rear controls stay put. Sync is captured as a free time at the current tempo. The eight memories travel with the instance in host state.
-- Use the lower arrows for the complete 18-preset library. Click the title to reload the original patch. The library remains available after writing a panel memory.
+- Use the lower arrows for the complete 24-preset library. Click the title to open the grid. Close or Esc exits without loading a patch. The library remains available after writing a panel memory.
 - Hold either end of a rocker to repeat. Shift steps by ten. TIME has 0.1 ms resolution below 10 ms. With MOD active, moving the rear multiplier changes the sound while the free-time display retains its previous clock reading (owner's manual p. 9).
 - HOLD requires at least 20 ms. The original sample words loop without further quantization. Release continues from the current position. BYPASS keeps the engine running. POWER fades to latency-aligned dry audio and clears the delay line. Dry passthrough on power-off is a studio adaptation.
 - The [panel table](CIRCUIT.md#5-factory-presets-8-memories-man) follows the owner's manual pp. 13–14. B-2 has all five switches on and displays 25 ms at nominal expansion. A-4 and B-4 have MOD on at zero depth. A-1 is the initial state.
@@ -52,8 +52,8 @@ The release build passed 33 library tests with allocation auditing enabled. The 
 
 ```sh
 cargo truce build --clap --vst3 --au2
-clap-validator validate "$PWD/target/bundles/Delayland.clap"
+clap-validator validate "$PWD/target/bundles/Yoshidelay 3000.clap"
 for ext in vst3 component; do
-    /Applications/pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate "$PWD/target/bundles/Delayland.$ext"
+    /Applications/pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate "$PWD/target/bundles/Yoshidelay 3000.$ext"
 done
 ```

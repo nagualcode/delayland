@@ -211,11 +211,11 @@ impl DelaylandConcretistUi {
         let margin_x = 24.0;
         let cy = rect.center().y - 2.0;
 
-        // Left: Brand title ("delayland") + Yoshi Ikegami 1983 subtitle
+        // Left: Brand title ("YD-3000") + Yoshi Ikegami 1983 subtitle
         p.text(
             Pos2::new(rect.left() + margin_x, cy - 11.0),
             Align2::LEFT_CENTER,
-            "delayland",
+            "YD-3000",
             font_bold(24.0),
             topo.sobre,
         );

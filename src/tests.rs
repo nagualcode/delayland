@@ -1108,10 +1108,10 @@ fn render_ui_screenshot() {
     }
 
     // Classic hardware (active) UI
-    for (tag, idx) in [("hw_a1", 0usize), ("hw_ariwa", 8usize)] {
+    for (tag, idx) in [("hw_a1", 0usize), ("hw_ariwa", 8usize), ("hw_grid", 0usize)] {
         let params = std::sync::Arc::new(DelaylandParams::default());
         apply_memory_direct(&params, &FACTORY_PRESETS[idx]);
-        let mut editor = crate::ui::build_editor(params.clone());
+        let mut editor = crate::ui::hardware::rack_editor(params.clone(), tag == "hw_grid");
         let (rgba, w, h) = editor.screenshot(params).expect("hw screenshot failed");
         let path = format!("/tmp/delayland_c_{tag}.ppm");
         save_ppm(&path, &rgba, w, h);

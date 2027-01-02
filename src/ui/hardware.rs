@@ -15,21 +15,33 @@ type Host = PluginContext<DelaylandParams>;
 const BACK: C = C::from_rgb(23, 23, 26);
 
 pub fn build_hardware_editor(params: Arc<DelaylandParams>) -> Box<dyn Editor> {
+    rack_editor(params, false)
+}
+
+pub(crate) fn rack_editor(params: Arc<DelaylandParams>, browser: bool) -> Box<dyn Editor> {
     let mut visuals = egui::Visuals::dark();
     visuals.panel_fill = BACK;
     visuals.window_fill = BACK;
     Box::new(
-        EguiEditor::with_ui(params, (1320, 224), Rack::default())
-            .with_visuals(visuals)
-            .with_font(JOST_REGULAR_BYTES)
-            .resizable(true)
-            .min_size((990, 168))
-            .aspect_ratio(Some((1320, 224))),
+        EguiEditor::with_ui(
+            params,
+            (1320, 224),
+            Rack {
+                browser,
+                ..Default::default()
+            },
+        )
+        .with_visuals(visuals)
+        .with_font(JOST_REGULAR_BYTES)
+        .resizable(true)
+        .min_size((990, 168))
+        .aspect_ratio(Some((1320, 224))),
     )
 }
 
 #[derive(Default)]
 struct Rack {
+    browser: bool,
     photos: Option<Photos>,
     bank_b: bool,
     slot: Option<usize>,
@@ -161,6 +173,10 @@ impl EditorUi<DelaylandParams> for Rack {
             install_fonts(ui.ctx());
             Photos::load(ui.ctx())
         });
+        if self.browser {
+            self.grid(ui, &f, ctx);
+            return;
+        }
         f.chassis(photos);
         let bypass = p.bypass.value();
         let power = p.power.value();
@@ -415,6 +431,89 @@ impl Rack {
         }
     }
 
+    fn load(&mut self, ctx: &Host, index: usize) {
+        recall_memory_in_ui(ctx, &FACTORY_PRESETS[index]);
+        self.library = Some(index);
+        self.slot = (index < 8).then_some(index);
+        self.bank_b = (4..8).contains(&index);
+        self.displayed_expand = None;
+        self.browser = false;
+    }
+
+    fn grid(&mut self, ui: &Ui, f: &Face, ctx: &Host) {
+        let held = ctx.params().hold.value();
+        f.bold(103., 22., "YOSHIDELAY 3000", 18., face::AMBER);
+        f.text(278., 22., "PRESET LIBRARY", 15., SILVER);
+        if held {
+            f.text(660., 22., "Release HOLD to load a preset", 15., CYAN);
+        }
+        let close = f.rect(1190., 7., 114., 30.);
+        f.p.rect_filled(close, 4., C::from_gray(56));
+        f.bold(1247., 22., "CLOSE   ×", 14., C::WHITE);
+        if hit(ui, close, "close", false).clicked()
+            || ui.input(|i| i.key_pressed(egui::Key::Escape))
+        {
+            self.browser = false;
+            return;
+        }
+        for (i, m) in FACTORY_PRESETS.iter().enumerate() {
+            let x = 15. + 215. * (i % 6) as f32;
+            let y = 44. + 43. * (i / 6) as f32;
+            let selected = self.library == Some(i);
+            let rect = f.rect(x, y, 209., 37.);
+            let accent = match m.category {
+                crate::factory::PresetCategory::Factory1983 => face::AMBER,
+                crate::factory::PresetCategory::BlackBoxReference => CYAN,
+                crate::factory::PresetCategory::ArtistLegacy => C::from_rgb(222, 184, 255),
+                crate::factory::PresetCategory::DualRack => C::from_rgb(148, 203, 255),
+                crate::factory::PresetCategory::Experimental => GREEN,
+            };
+            f.p.rect_filled(
+                rect,
+                4.,
+                if selected {
+                    accent
+                } else {
+                    C::from_rgb(43, 44, 49)
+                },
+            );
+            let ink = if selected { BACK } else { C::WHITE };
+            f.bold(
+                x + 19.,
+                y + 18.,
+                &format!("{:02}", i + 1),
+                13.,
+                if selected { BACK } else { accent },
+            );
+            f.line(
+                (x + 35., y + 9.),
+                (x + 35., y + 28.),
+                1.,
+                ink.gamma_multiply(0.45),
+            );
+            let title = m.name.to_uppercase();
+            let width =
+                f.p.layout_no_wrap(title.clone(), crate::ui::look::font_reg(14. * f.s), ink)
+                    .size()
+                    .x;
+            f.text(
+                x + 122.,
+                y + 18.,
+                &title,
+                14. * (156. * f.s / width).min(1.),
+                ink,
+            );
+            if hit(ui, rect, ("load", i), false)
+                .on_hover_text(format!("{} · {}", m.category.label(), m.subtitle))
+                .clicked()
+                && !held
+            {
+                self.load(ctx, i);
+                return;
+            }
+        }
+    }
+
     fn strip(&mut self, ui: &Ui, f: &Face, ctx: &Host, bpm: f64) {
         let p = ctx.params();
         let hold = p.hold.value();
@@ -447,7 +546,7 @@ impl Rack {
             hit(ui, r, ("strip", x as i32), false)
         };
         for (x, label) in [
-            (182., "DELAYLAND    /    PRESETS"),
+            (182., "YOSHIDELAY 3000    /    PRESETS"),
             (394., "UNIGAIN"),
             (533., "TIME EXPAND"),
             (673., "REMOTE"),
@@ -455,7 +554,7 @@ impl Rack {
             (1015., "OUTPUT"),
             (1207., "R OFFSET"),
         ] {
-            f.text(x, 165., label, 10.5, C::from_gray(181));
+            f.text(x, 165., label, 12., SILVER);
         }
         let n = FACTORY_PRESETS.len();
         let previous = button(36., 30., "<", false).clicked();
@@ -474,26 +573,25 @@ impl Rack {
         } else {
             "MANUAL".into()
         };
-        let reload = button(69., 226., &title, true)
-            .on_hover_text(format!("Reload library preset · Arrows browse all {n}"))
-            .clicked();
-        if (previous || next || reload) && !hold {
+        if button(69., 226., &title, true)
+            .on_hover_text("Browse presets")
+            .clicked()
+        {
+            self.browser = true;
+        }
+        if (previous || next) && !hold {
             let idx = self
                 .library
                 .or(self.slot)
                 .unwrap_or(if next { n - 1 } else { 0 });
-            let target = if previous {
-                (idx + n - 1) % n
-            } else if next {
-                (idx + 1) % n
-            } else {
-                idx
-            };
-            recall_memory_in_ui(ctx, &FACTORY_PRESETS[target]);
-            self.library = Some(target);
-            self.slot = (target < 8).then_some(target);
-            self.bank_b = (4..8).contains(&target);
-            self.displayed_expand = None;
+            self.load(
+                ctx,
+                if previous {
+                    (idx + n - 1) % n
+                } else {
+                    (idx + 1) % n
+                },
+            );
         }
         let guitar = p.unigain.value() == UnigainLevel::Minus20dBm;
         if button(348., 92., if guitar { "−20 dBm" } else { "+4 dBm" }, guitar).clicked() {
@@ -614,6 +712,7 @@ mod tests {
             frame(t, vec![Event::PointerMoved(pos), button(true)]);
             frame(t + duration, vec![]);
             frame(t + duration + 0.01, vec![button(false)]);
+            frame(t + duration + 0.02, vec![]); // layout the new screen before the next click
         };
         assert!(PanelSetting::capture(&p, 120.).matches(&FACTORY_PRESETS[0]));
         press(1005., 40., 0.1, 0.04);
@@ -642,11 +741,21 @@ mod tests {
         restored.load_persist(&p.serialize_persist());
         assert!(PanelSetting::capture(&p, 120.).matches(&restored.panel_memory(7).0));
         assert_eq!(FACTORY_PRESETS[7].feedback, 0);
+        press(180., 190., 4.4, 0.02);
+        press(1240., 22., 4.5, 0.02);
+        assert_eq!(p.feedback.value(), 42);
+        assert_eq!(p.output_mode.value(), OutputRouting::DelayOnly);
         press(673., 190., 4.6, 0.04);
         assert!(p.hold.value());
         press(376., 42., 4.9, 0.04);
         press(960., 40., 5.2, 0.04);
         assert_eq!(p.feedback.value(), 42);
         assert!((p.effective_delay_ms() - 32.5).abs() < 0.001);
+        press(673., 190., 5.5, 0.04);
+        press(180., 190., 5.7, 0.04);
+        press(80., 62., 5.9, 0.04);
+        assert!(PanelSetting::capture(&p, 120.).matches(&FACTORY_PRESETS[0]));
+        press(1005., 40., 6.1, 0.04);
+        assert_eq!(p.feedback.value(), 36);
     }
 }

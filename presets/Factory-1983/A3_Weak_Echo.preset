@@ -1,7 +1,7 @@
 name = "A-3 Weak Echo"
 uuid = "f0d9e582-056f-5090-beb8-e31665a88385"
 category = "1983 Factory"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "1983 manual #3: 160 ms"
 default = false
 

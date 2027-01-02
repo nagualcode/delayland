@@ -1,7 +1,7 @@
 name = "Wide Doubler"
 uuid = "9a6a18fe-eea4-5ae6-804e-94c767b41164"
 category = "Dual Rack"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "Short stereo spread with opposing pitch motion."
 default = false
 

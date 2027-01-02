@@ -1,7 +1,7 @@
 name = "Dual Stereo Vai"
 uuid = "727b12ba-17b4-5d1b-8e85-db23eb5f17c2"
 category = "Artist Legacy"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "1985 twin SDE-3000 lead rig: TIME x2"
 default = false
 

@@ -1,4 +1,4 @@
-# Delayland — Exactness Map & Implementation Roadmap
+# Yoshidelay 3000 — Exactness Map & Implementation Roadmap
 
 - **Last Updated:** 2027-01-01
 - **Standards:** `jardimsonoro` + `arqueologia-de-audio`

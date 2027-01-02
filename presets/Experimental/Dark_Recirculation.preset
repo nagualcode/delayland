@@ -1,7 +1,7 @@
 name = "Dark Recirculation"
 uuid = "e0111fc5-19ae-5d81-8576-cf409b170f93"
 category = "Experimental"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "Narrow bandwidth and repeated loop filtering below unity."
 default = false
 

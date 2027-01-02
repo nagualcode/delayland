@@ -1,7 +1,7 @@
 name = "Sustain 1500"
 uuid = "9fc69f5b-f95e-5843-bb7c-e7ca20b77b46"
 category = "Artist Legacy"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "Sound-on-sound study. 1500 ms with a modeled 25 second decay."
 default = false
 

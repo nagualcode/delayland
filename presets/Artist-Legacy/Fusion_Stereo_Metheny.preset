@@ -1,7 +1,7 @@
 name = "Fusion Stereo Metheny"
 uuid = "e93dbb14-f9a3-5d03-bae6-96458b8aa44b"
 category = "Artist Legacy"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "Wide 16/28 ms dual-unit fusion chorus/echo halo."
 default = false
 

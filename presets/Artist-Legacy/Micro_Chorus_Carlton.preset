@@ -1,7 +1,7 @@
 name = "Micro Chorus Carlton"
 uuid = "4bc1a64f-dbf1-5c33-99f8-e77019a13553"
 category = "Artist Legacy"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "Clean 14/23 ms studio guitar widener with FILTER."
 default = false
 

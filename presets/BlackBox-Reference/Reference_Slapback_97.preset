@@ -1,7 +1,7 @@
 name = "Slapback Delay 01"
 uuid = "b78e797e-69de-5ee0-990a-1c9953763f11"
 category = "Classic Delays"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "97 ms"
 default = false
 

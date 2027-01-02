@@ -1,7 +1,7 @@
 name = "Mono Space Echo"
 uuid = "b656c59d-ba1b-5e5a-ac4a-090a523dc133"
 category = "Classic Delays"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "283 ms"
 default = false
 

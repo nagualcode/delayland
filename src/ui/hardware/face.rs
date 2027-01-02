@@ -3,6 +3,7 @@
 use crate::ui::look::font_reg;
 use egui::{Align2, Color32 as C, Painter, Pos2, Rect, Stroke, TextureHandle, Vec2, pos2, vec2};
 
+pub(super) const AMBER: C = C::from_rgb(255, 167, 92);
 pub(super) const RED: C = C::from_rgb(255, 28, 51);
 pub(super) const GREEN: C = C::from_rgb(119, 254, 48);
 pub(super) const CYAN: C = C::from_rgb(110, 255, 245);
@@ -63,6 +64,15 @@ impl Face {
             Align2::CENTER_CENTER,
             label,
             font_reg((size * self.s).max(8.)),
+            c,
+        );
+    }
+    pub fn bold(&self, x: f32, y: f32, label: &str, size: f32, c: C) {
+        self.p.text(
+            self.at(x, y),
+            Align2::CENTER_CENTER,
+            label,
+            crate::ui::look::font_bold((size * self.s).max(8.)),
             c,
         );
     }
@@ -137,7 +147,7 @@ impl Face {
         );
         self.line((303., 14.), (394., 14.), 1., SILVER);
         self.line((453., 14.), (545., 14.), 1., SILVER);
-        self.text(423.5, 14., "MEMORY", 11., SILVER);
+        self.text(423.5, 14., "MEMORY", 12., SILVER);
         photo(
             &photos.panel,
             [1030., 714., 1246., 802.],
@@ -146,6 +156,107 @@ impl Face {
         );
         self.p
             .rect_filled(self.rect(620., 24., 320., 100.), 0., C::from_rgb(9, 11, 14));
+        // Keep the photographed switch edges. Print the legends at native DPI.
+        let plate = |x, y, w, h| {
+            if x < 300. || x > 1160. {
+                photo(
+                    &photos.panel,
+                    [405., 805., 405. + w, 818.],
+                    self.rect(x, y, w, h),
+                    205,
+                );
+            } else {
+                self.p
+                    .rect_filled(self.rect(x, y, w, h), 1., C::from_rgb(13, 14, 16));
+            }
+        };
+        plate(37., 4., 103., 36.);
+        self.bold(89., 22., "YD-3000", 21., AMBER);
+        plate(1162., 3., 120., 31.);
+        self.bold(1222., 18., "Yoshidelay", 20., AMBER);
+        plate(65., 43., 59., 22.);
+        self.bold(94., 54., "BYPASS", 12., C::WHITE);
+        plate(1204., 37., 73., 26.);
+        self.bold(1240., 50., "POWER", 13., C::WHITE);
+        for (y, label) in [(76., "ON"), (115., "OFF")] {
+            plate(1185., y - 9., 24., 18.);
+            self.text(1197., y, label, 11., C::WHITE);
+        }
+        plate(160., 18., 24., 110.);
+        for (i, label) in ["+6", "+3", "0", "−6", "−10", "−20"].iter().enumerate() {
+            self.text(172., 31.5 + 17.2 * i as f32, label, 12., C::WHITE);
+        }
+        plate(183., 9., 107., 120.);
+        self.bold(228., 22., "INPUT", 14., SILVER);
+        self.text(228., 38., "dB", 11., SILVER);
+        for (x, y, label) in [
+            (201., 115., "−22"),
+            (195., 90., "−10"),
+            (202., 65., "−5"),
+            (228., 53., "0"),
+            (256., 65., "+3"),
+            (264., 90., "+4"),
+            (257., 115., "+6"),
+        ] {
+            self.text(x, y, label, 12., C::WHITE);
+        }
+        self.p
+            .circle_filled(self.at(227.6, 90.), 22. * self.s, C::BLACK);
+        self.p.circle_stroke(
+            self.at(227.6, 90.),
+            21. * self.s,
+            Stroke::new(self.s, C::from_gray(90)),
+        );
+        for (i, label) in ["BANK", "1", "2", "3", "4"].iter().enumerate() {
+            let x = 325.5 + 49. * i as f32;
+            plate(x - 22., 42., 44., 24.);
+            self.bold(x, 54., label, if i == 0 { 12. } else { 16. }, C::WHITE);
+        }
+        for (i, (top, lower, color)) in [
+            ("FILTER", "", SILVER),
+            ("TIME", "×2", SILVER),
+            ("DELAY", "PHASE", CYAN),
+            ("MOD", "", CYAN),
+            ("FB", "PHASE", C::from_rgb(222, 240, 140)),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let x = 325.5 + 49. * i as f32;
+            plate(x - 22., 91., 44., 28.);
+            self.text(
+                x,
+                if lower.is_empty() { 105. } else { 99. },
+                top,
+                11.5,
+                *color,
+            );
+            if !lower.is_empty() {
+                self.text(x, 111., lower, 11.5, *color);
+            }
+        }
+        plate(566., 39., 53., 79.);
+        self.text(592., 51., "RATE", 12., SILVER);
+        self.text(592., 74., "CLOCK", 12., SILVER);
+        self.text(592., 94., "DELAY", 11., SILVER);
+        self.text(592., 107., "ON/OFF", 11., SILVER);
+        for (i, label) in ["TIME", "FB", "OUT", "RATE", "DEPTH"].iter().enumerate() {
+            let x = 962. + 44. * i as f32;
+            plate(x - 20., 59., 40., 30.);
+            self.text(
+                x,
+                74.,
+                label,
+                11.5,
+                [
+                    SILVER,
+                    C::from_rgb(228, 241, 144),
+                    CYAN,
+                    C::from_rgb(147, 213, 255),
+                    C::from_rgb(147, 213, 255),
+                ][i],
+            );
+        }
         // Specular reflection across the smoked display cover.
         for i in 0..15 {
             self.p.rect_filled(
@@ -249,7 +360,7 @@ impl Face {
             ] {
                 self.line(a, b, 1., SILVER);
             }
-            self.text(cx, 41., label, 10.5, SILVER);
+            self.text(cx, 41., label, 12., C::WHITE);
         }
         let decimal = time < 9.95;
         let t = if decimal {
@@ -293,7 +404,7 @@ impl Face {
                 self.line((end, 88.), (x, 88.), 0.85, SILVER);
             }
             self.line((x, 88.), (x, 91.), 0.85, SILVER);
-            self.text(x, 98., label, 9.2, SILVER);
+            self.text(x, 98., label, 10.5, C::WHITE);
         }
         self.text(712., 78., "ms", 9., SILVER);
     }

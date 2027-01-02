@@ -1,7 +1,7 @@
 name = "B-3 Flanger"
 uuid = "8de04458-f4e9-51e0-bef1-df013b6c4ab0"
 category = "1983 Factory"
-author = "Delayland"
+author = "Jardim Sonoro"
 comment = "1983 manual #7: 2.5 ms"
 default = false
 
