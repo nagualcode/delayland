@@ -1,7 +1,7 @@
 //! Offline CLI renderer and CPU real-time benchmark for Delayland.
 //!
 //! Usage:
-//! `delayland-render <out.wav> <mode|preset> [seconds] [sample_rate] [signal] [level_dbfs] [tone_hz]`
+//! `yoshidelay3000-render <out.wav> <mode|preset> [seconds] [sample_rate] [signal] [level_dbfs] [tone_hz]`
 //! Modes:
 //! - `ir-x1-off`   : Hardware IR mode (TIME x1, FILTER OFF, Delay Only, 10 ms, FB 0, OUT 60)
 //! - `ir-x1-on`    : Hardware IR mode (TIME x1, FILTER ON,  Delay Only, 10 ms, FB 0, OUT 60)
@@ -16,11 +16,13 @@ use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::time::Instant;
 
-use delayland::dsp::channel::ChannelParams;
-use delayland::dsp::{DelaylandDsp, StereoMode};
-use delayland::factory::{FACTORY_PRESETS, HARDWARE_MEMORIES, PresetCategory, apply_memory_direct};
-use delayland::params::DelaylandParams;
 use truce::prelude::*;
+use yoshidelay3000::dsp::channel::ChannelParams;
+use yoshidelay3000::dsp::{DelaylandDsp, StereoMode};
+use yoshidelay3000::factory::{
+    FACTORY_PRESETS, HARDWARE_MEMORIES, PresetCategory, apply_memory_direct,
+};
+use yoshidelay3000::params::DelaylandParams;
 
 fn write_wav_f32(path: &str, sr: u32, left: &[f32], right: &[f32]) -> std::io::Result<()> {
     let channels: u16 = 2;
@@ -143,7 +145,7 @@ fn run_bench(sr: f64) {
     let dt_idle = t2.elapsed().as_secs_f64();
     let xrt_idle = 10.0 / dt_idle;
 
-    println!("Delayland CPU benchmark @ {sr:.0} Hz (10 s stereo):");
+    println!("Yoshidelay 3000 CPU benchmark @ {sr:.0} Hz (10 s stereo):");
     println!("  Steady Dual Stereo INV CV : {xrt_steady:6.1}x real-time ({dt_steady:.3} s)");
     println!("  Worst-case FB=99 runaway  : {xrt_runaway:6.1}x real-time ({dt_runaway:.3} s)");
     println!("  Idle sleep (sleeping={sleeping:<5}): {xrt_idle:6.1}x real-time ({dt_idle:.3} s)");
@@ -153,7 +155,7 @@ fn run_bench(sr: f64) {
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("Usage: delayland-render <out.wav|bench> [mode] [seconds] [sample_rate]");
+        eprintln!("Usage: yoshidelay3000-render <out.wav|bench> [mode] [seconds] [sample_rate]");
         std::process::exit(1);
     }
 
@@ -273,7 +275,7 @@ fn main() {
                 _ => 0,
             };
             let params = DelaylandParams::default();
-            delayland::factory::apply_memory_direct(&params, &HARDWARE_MEMORIES[idx]);
+            yoshidelay3000::factory::apply_memory_direct(&params, &HARDWARE_MEMORIES[idx]);
             let ch = params.snapshot_channel();
             let smode = params.output_mode.value().to_dsp();
             let off = f64::from(params.stereo_offset_ms.value());

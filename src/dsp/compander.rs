@@ -43,6 +43,7 @@ pub struct Compander {
     peak_env_v: f64,
     last_range: u8,
     release_coeff: f64,
+    attack_coeff: f64,
     cached_vco_sr: f64,
 }
 
@@ -59,6 +60,7 @@ impl Compander {
             peak_env_v: 0.0,
             last_range: 2,
             release_coeff: 0.9977,
+            attack_coeff: 0.,
             cached_vco_sr: 0.0,
         };
         s.update_vco_sr(vco_sr);
@@ -77,6 +79,9 @@ impl Compander {
         if (vco_sr - self.cached_vco_sr).abs() > 10.0 {
             self.cached_vco_sr = vco_sr.max(1000.0);
             // Peak Hold release: C = 10 nF, R = 1 MOhm -> tau = 10 ms.
+            // Estimated 8 us charge time. The overload guard below still
+            // promotes the range within the current strobe on hard attacks.
+            self.attack_coeff = (-1.0 / (8e-6 * self.cached_vco_sr)).exp();
             self.release_coeff = (-1.0 / (0.010 * self.cached_vco_sr)).exp();
         }
     }
@@ -95,10 +100,12 @@ impl Compander {
         let x = safe_clamp_f64(x, -1.5, 1.5);
         let v_abs = (x * TP1_FULL_SCALE_V).abs();
 
-        // IC2/3 Peak Hold: instant diode attack, 10 ms RC release
-        // A conducting diode clamps the discharging capacitor to the
-        // incoming magnitude, including sustained levels near a threshold.
-        self.peak_env_v = v_abs.max(self.peak_env_v * self.release_coeff);
+        // Charge toward a rising peak and discharge through the slower RC.
+        self.peak_env_v = if v_abs > self.peak_env_v {
+            v_abs + self.attack_coeff * (self.peak_env_v - v_abs)
+        } else {
+            v_abs.max(self.peak_env_v * self.release_coeff)
+        };
         if self.peak_env_v < 1.0e-12 {
             self.peak_env_v = 0.0;
         }
@@ -180,5 +187,23 @@ impl Compander {
         }
 
         norm * RANGE_SCALES[r]
+    }
+}
+
+#[test]
+fn overload_promotes_immediately_and_release_follows_wall_time() {
+    for sr in [21772., 43545., 65318.] {
+        let mut adc = Compander::new(sr);
+        assert_eq!(adc.encode(0.8).range, 0);
+        assert!(adc.peak_env_v < 0.8 * TP1_FULL_SCALE_V);
+        let peak = adc.peak_env_v;
+        for _ in 0..(sr * 0.01).round() as usize {
+            adc.encode(0.);
+        }
+        assert!((adc.peak_env_v / peak - (-1_f64).exp()).abs() < 0.001);
+        for _ in 0..(sr * 0.04) as usize {
+            adc.encode(0.);
+        }
+        assert_eq!(adc.current_range(), 2);
     }
 }

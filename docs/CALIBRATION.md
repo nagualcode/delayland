@@ -35,10 +35,10 @@ Build the renderer as described in the [README](../README.md), then run `python3
 
 | TIME | FILTER | Band | Previous RMS | New RMS | New max absolute error |
 |---|---|---|---:|---:|---:|
-| ×1 | Off | 30 Hz–20 kHz | 1.89 dB | 0.29 dB | 1.69 dB |
-| ×1 | On | 30 Hz–20 kHz | 2.12 dB | 0.38 dB | 3.08 dB |
-| ×2 | Off | 30 Hz–12 kHz | 5.69 dB | 0.94 dB | 9.80 dB |
-| ×2 | On | 30 Hz–12 kHz | 5.63 dB | 0.41 dB | 3.07 dB |
+| ×1 | Off | 30 Hz–20 kHz | 1.89 dB | 0.29 dB | 1.75 dB |
+| ×1 | On | 30 Hz–20 kHz | 2.12 dB | 0.38 dB | 3.13 dB |
+| ×2 | Off | 30 Hz–12 kHz | 5.69 dB | 0.94 dB | 9.83 dB |
+| ×2 | On | 30 Hz–12 kHz | 5.63 dB | 0.41 dB | 3.10 dB |
 
 ![Hardware and plugin magnitude responses](ir_verification.png)
 
@@ -57,3 +57,25 @@ for ext in vst3 component; do
     /Applications/pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate "$PWD/target/bundles/Yoshidelay 3000.$ext"
 done
 ```
+
+## Dynamic model in v0.4.0
+
+These are model choices. The normalized Gearspace responses constrain the small-signal magnitude. They cannot identify a magnetic hysteresis loop, converter settling time or clock noise spectrum. The room recordings supply timing and listening references only.
+
+| Stage | Implementation | Next measurement |
+|---|---|---|
+| LPF-1 and LPF-2 | Independent leaky play operators track magnetization within a 0.24 dead band and relax over 3 ms. The state moves each compression knee. Below onset the transfer remains linear. | Sweep level up and down, compare harmonics on attack and release. |
+| ADC and DAC | Peak detector charges with an estimated 8 µs time constant and releases over 10 ms. Instantaneous overload protection remains active. The DAC uses an 80 ns equivalent first-order settling time averaged over the actual VCO period. | Capture range transitions on amplitude steps with FEEDBACK at zero. |
+| TR121 and return | Each pass drives the summing stage. Strong peaks reduce headroom by up to 6.5% with 12 ms recovery. A 2 Hz coupling pole ahead of the next pass limits DC buildup, independently of TR44. | Measure low-frequency loop phase, onset and decay at FB 75–99. |
+| VCO | 80 ppm slow drift plus a smooth seeded trajectory of up to 20 ppm at 3.7 control points per second. Dual racks share the modulation phase and keep distinct drift seeds. | Record a sustained line-level tone and measure pitch residuals with MOD off. |
+
+The local A/B uses the same 2.5 seconds of bypass guitar starting at 1.48 s in cW2VDLDs4Wc. Each render starts from reset at 44.1 kHz, mono wet, FILTER off, nominal expansion. Compare each pair at matched gain. The last pair is attenuated to keep the regenerative section comfortable.
+
+| Pair start | TIME | FB | RATE / DEPTH | OUT | Input multiplier |
+|---|---:|---:|---|---:|---:|
+| 0 s | 332 | 42 | 22 / 0 | 60 | 0.30 |
+| 16 s | 120 | 0 | 12 / 99 | 60 | 0.30 |
+| 32 s | 160 | 75 | 22 / 0 | 42 | 1.05 |
+| 48 s | 120 | 89 then 40 after 6 s | 16 / 0 | 42 | 0.12 |
+
+Each pair contains eight seconds each of v0.3.0 and v0.4.0. The wet renders compare software revisions. They are not synchronized captures of a hardware unit.

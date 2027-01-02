@@ -1306,3 +1306,59 @@ fn feedback_passes_follow_rm2_and_filter_loss() {
     assert!(measure(60., true, 8000.) < measure(60., false, 8000.) * 0.8);
     assert!(measure(60., true, 50.) < measure(60., false, 50.) * 0.95);
 }
+
+#[test]
+fn regeneration_builds_then_releases_without_latching() {
+    for sr in [44100., 48000., 96000.] {
+        let mut p = DelaylandParams::default().snapshot_channel();
+        p.feedback = 92.;
+        p.delay_time_ms = 35.;
+        p.delay_only = true;
+        p.delay_phase_inv = false;
+        p.delay_out = 60.;
+        p.filter_on = false;
+        p.mod_on = false;
+        let mut unit = Sde3000Channel::new(sr, 0.);
+        unit.snap_controls(&p);
+        let mut energy = [0.; 3];
+        for i in 0..3 * sr as usize {
+            if i == sr as usize {
+                p.feedback = 25.;
+            }
+            let x = if i < (sr * 0.01) as usize {
+                0.08 * (std::f64::consts::TAU * 1000. * i as f64 / sr).sin()
+            } else {
+                0.
+            };
+            let y = unit.process_sample(x, &p);
+            assert!(y.is_finite() && y.abs() < 2.);
+            let t = i as f64 / sr;
+            if t < 0.1 {
+                energy[0] += y * y;
+            }
+            if (0.9..1.).contains(&t) {
+                energy[1] += y * y;
+            }
+            if t >= 2.9 {
+                energy[2] += y * y;
+            }
+        }
+        assert!(energy[1] > energy[0] * 10.);
+        assert!(energy[2] < 1e-8);
+    }
+}
+
+#[test]
+fn free_clock_wander_is_bounded_and_resettable() {
+    let mut osc = VcoLfo::new(96000., 0.);
+    let mut run = || {
+        let mut last = 0.;
+        for _ in 0..192000 {
+            last = osc.step(12., 0., false, false, false, 1., 96000.).0 / NOMINAL_FS_X1;
+            assert!((last - 1.).abs() <= 0.000101);
+        }
+        osc.reset(96000., 0.);
+        last
+    };
+    assert_eq!(run(), run());
+}

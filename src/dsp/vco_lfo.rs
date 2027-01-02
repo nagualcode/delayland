@@ -31,6 +31,10 @@ pub struct VcoLfo {
     lfo_phase: f64,
     /// Ultra-slow analog LC VCO thermal drift phase (`~0.07 Hz`).
     drift_phase: f64,
+    wander_phase: f64,
+    wander_from: f64,
+    wander_to: f64,
+    seed: u32,
     /// Smoothed effective clock multiplier to guarantee zero-click `MOD` / `VR8` changes.
     smoothed_mod_cv: f64,
     smoothed_expand: f64,
@@ -53,6 +57,10 @@ impl VcoLfo {
         let mut s = Self {
             lfo_phase: 0.0,
             drift_phase: initial_drift_phase,
+            wander_phase: 0.,
+            wander_from: 0.,
+            wander_to: 0.,
+            seed: 1,
             smoothed_mod_cv: 0.0,
             smoothed_expand: 1.0,
             cv_alpha: 0.002,
@@ -67,6 +75,10 @@ impl VcoLfo {
     pub fn reset(&mut self, internal_sr: f64, initial_drift_phase: f64) {
         self.lfo_phase = 0.0;
         self.drift_phase = initial_drift_phase;
+        self.wander_phase = 0.;
+        self.wander_from = 0.;
+        self.wander_to = 0.;
+        self.seed = 0x31415926 ^ (initial_drift_phase * 1e6) as u32;
         self.smoothed_mod_cv = 0.0;
         self.smoothed_expand = 1.0;
         self.cached_rate = -1.0;
@@ -181,7 +193,19 @@ impl VcoLfo {
                 let u = (dp - 0.5) * 2.0;
                 -4.0 * u * (1.0 - u)
             };
-            let drift = 1.0 + 0.0001 * drift_wave;
+            // Smooth deterministic clock wander at 3.7 control points/s.
+            // Each rack has its own seed. Keep total deviation below 100 ppm.
+            self.wander_phase += 3.7 * inv_sr;
+            if self.wander_phase >= 1. {
+                self.wander_phase -= 1.;
+                self.seed = self.seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                self.wander_from = self.wander_to;
+                self.wander_to = f64::from(self.seed) * (2. / f64::from(u32::MAX)) - 1.;
+            }
+            let t = self.wander_phase;
+            let wander =
+                self.wander_from + (self.wander_to - self.wander_from) * t * t * (3. - 2. * t);
+            let drift = 1.0 + 0.00008 * drift_wave + 0.00002 * wander;
             drift / (1.0 - shortened)
         } else {
             1.0 + 0.5 * cv

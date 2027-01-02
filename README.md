@@ -14,7 +14,7 @@ See the [hardware measurements and listening notes](docs/CALIBRATION.md) for the
 
 ### Upgrading from Delayland
 
-Replace the older Delayland bundles before rescanning. The new bundles are named Yoshidelay 3000. The internal crate, bundle ID and AU manufacturer and subtype retain their previous identifiers for session continuity. Keep a backup of existing sessions until you have checked recall in your host.
+Version 0.4 introduces a new plugin identity. CLAP uses `com.jardimsonoro.yoshidelay3000`, VST3 derives its class ID from the same string and AUv2 uses `aufx / Yd3K / JdSn`. Old sessions still need the old plugin. Back up the old binaries before replacing same-named bundles. Save previous settings separately for manual recall.
 
 ## Architecture
 
@@ -40,8 +40,8 @@ The library includes eight [1983 memories](docs/CIRCUIT.md#5-factory-presets-8-m
 cargo test --release --lib --no-default-features --features rt-paranoid --locked
 
 # Build offline renderer and benchmark
-cargo build --release --bin delayland-render --no-default-features --locked
-./target/release/delayland-render bench
+cargo build --release --bin yoshidelay3000-render --no-default-features --locked
+./target/release/yoshidelay3000-render bench
 
 # Verify rendered impulse responses against hardware WAVs
 python3 tools/verify_plugin_irs.py

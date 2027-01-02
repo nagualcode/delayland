@@ -10,6 +10,12 @@
 
 Phases 1–3 have working implementations. Phase 4 focuses on regenerative decay, dynamic range, pitch and host verification. See [current status](../README.md#engineering-roadmap) and [measured results](CALIBRATION.md). The tables below preserve the original design hypotheses and acceptance goals.
 
+## Phase 4 engineering log · v0.4.0
+
+The [dynamic model](CALIBRATION.md#dynamic-model-in-v040) now includes stateful core saturation, finite converter response, overload recovery, return coupling and repeatable VCO wander. The new tests exercise direction-dependent behavior, range recovery, clock bounds, regeneration and release. These tests verify the model. The component values below still need independent hardware measurements.
+
+The plugin now uses a separate identity. Keep previous releases available to recall historical projects. The v0.2.0 detector description below predates the finite charge model.
+
 ## Phase 4 engineering log · v0.2.0
 
 - The audio path now moves both UNIGAIN pads together. The detector voltage never falls below the instantaneous rectified input. The negative headroom knee has continuous slope. The idle LFO keeps the same CV time constant when the engine resumes oversampling.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare Delayland's rendered impulse responses against the 4 real Roland SDE-3000
+"""Compare Yoshidelay 3000's rendered impulse responses against the 4 real Roland SDE-3000
 hardware impulse responses in `impulse_response/gearspace/SDE_IR_*.wav`.
 
 Generates exact RMS dB error metrics across passband and transition bands, spot
@@ -16,7 +16,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RENDER_BIN = os.path.join(REPO, "target", "release", "delayland-render")
+RENDER_BIN = os.path.join(REPO, "target", "release", "yoshidelay3000-render")
 IR_DIR = os.path.join(REPO, "impulse_response", "gearspace")
 if not os.path.isdir(IR_DIR):
     IR_DIR = os.path.dirname(IR_DIR)
@@ -56,7 +56,7 @@ def mag_db(x, sr, nfft=65536):
 
 def main():
     if not os.path.exists(RENDER_BIN):
-        print(f"ERROR: {RENDER_BIN} not found. Build with cargo build --release --bin delayland-render")
+        print(f"ERROR: {RENDER_BIN} not found. Build with cargo build --release --bin yoshidelay3000-render")
         sys.exit(1)
 
     fig, axes = plt.subplots(2, 2, figsize=(13, 8), dpi=130)
@@ -100,7 +100,7 @@ def main():
             )
 
             ax.semilogx(freqs, hw_db, label="Hardware SDE-3000 IR", lw=1.8, color="#f2994a")
-            ax.semilogx(freqs, sim_db, label="Delayland DSP", lw=1.4, ls="--", color="#006c74")
+            ax.semilogx(freqs, sim_db, label="Yoshidelay 3000 DSP", lw=1.4, ls="--", color="#006c74")
             ax.set_title(f"{label}  (RMS err: {rms_err:.2f} dB)", fontsize=10.5)
             ax.set_xlim(20, hw_sr / 2)
             ax.set_ylim(-60, 6)

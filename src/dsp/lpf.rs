@@ -84,13 +84,52 @@ impl LcLadder {
     }
 }
 
-/// Anti-aliasing filter block `LPF-1 (S097623)` with both `×1` and `×2` banks
-/// for click-free mode switching, plus subtle ferrite saturation.
+// Phenomenological leaky play operator. The state follows a bounded
+// hysteresis loop with a dead band on reversals. Only strong signals
+// reach the knee. The clock-independent leakage erases remanence at rest.
+// These are listening-model constants, not measured B-H data.
+#[derive(Clone, Debug)]
+struct Core {
+    memory: f64,
+    leak: f64,
+}
+impl Core {
+    fn new(sr: f64) -> Self {
+        Self {
+            memory: 0.,
+            leak: (-1. / (0.003 * sr.max(1000.))).exp(),
+        }
+    }
+    #[inline]
+    fn process(&mut self, input: f64, knee: f64, span: f64) -> f64 {
+        if !ENABLE_FERRITE_SATURATION {
+            return input;
+        }
+        let x = safe_clamp_f64(input, -16., 16.);
+        let field = x.clamp(-1.5, 1.5);
+        let remanence = (self.memory * self.leak).clamp(field - 0.24, field + 0.24);
+        self.memory = if remanence.abs() < 1e-14 {
+            0.
+        } else {
+            remanence
+        };
+        // Same-polarity magnetization reduces incremental headroom.
+        let onset = knee - 0.11 * self.memory * x.signum();
+        let excess = x.abs() - onset;
+        if excess <= 0. {
+            return x;
+        }
+        let width = knee + span - onset;
+        (onset + width * (excess / width).tanh()).copysign(x)
+    }
+}
+
+/// LPF-1 with clock-range switching and a stateful ferrite model.
 #[derive(Clone, Debug)]
 pub struct Lpf1Block {
     x1: LcLadder,
     x2: LcLadder,
-    ferrite_flux: f64,
+    core: Core,
 }
 
 impl Default for Lpf1Block {
@@ -105,20 +144,20 @@ impl Lpf1Block {
         Self {
             x1: LcLadder::synthesize(sr, LPF_FC_X1_HZ),
             x2: LcLadder::synthesize(sr, LPF_FC_X2_HZ),
-            ferrite_flux: 0.0,
+            core: Core::new(sr),
         }
     }
 
     pub fn reset(&mut self, sr: f64) {
         self.x1 = LcLadder::synthesize(sr, LPF_FC_X1_HZ);
         self.x2 = LcLadder::synthesize(sr, LPF_FC_X2_HZ);
-        self.ferrite_flux = 0.0;
+        self.core = Core::new(sr);
     }
 
     pub fn clear_state(&mut self) {
         self.x1.reset();
         self.x2.reset();
-        self.ferrite_flux = 0.0;
+        self.core.memory = 0.;
     }
 
     /// Process one internal sample through `LPF-1`.
@@ -135,27 +174,7 @@ impl Lpf1Block {
             y1 + x2_mix * (y2 - y1)
         };
 
-        if !ENABLE_FERRITE_SATURATION {
-            return y;
-        }
-
-        // Miniature ferrite inductor flux soft-compression (Yoshi Ikegami: "kind of like a tube amp"):
-        // Transparent (< 0.001 dB) for linear IR probes (|x| <= -12 dBFS -> |y| < 1.05 after pre-emphasis),
-        // gently compresses hot pre-emphasized HF transients and runaway feedback above 1.05.
-        let y_clamped = safe_clamp_f64(y, -16.0, 16.0);
-        let flux_in = 0.85 * y_clamped + 0.15 * self.ferrite_flux;
-        self.ferrite_flux = flux_in;
-        const KNEE: f64 = 1.05;
-        const CEIL: f64 = 2.45;
-        const SPAN: f64 = CEIL - KNEE;
-        let a = y_clamped.abs();
-        if a <= KNEE {
-            y_clamped
-        } else {
-            let over = (a - KNEE) / SPAN;
-            let sat = KNEE + SPAN * over.tanh();
-            if y_clamped >= 0.0 { sat } else { -sat }
-        }
+        self.core.process(y, 1.05, 1.40)
     }
 }
 
@@ -168,6 +187,7 @@ pub struct Lpf2Block {
     x2: LcLadder,
     vr5_peak: Biquad,
     x2_edge: Biquad,
+    core: Core,
 }
 
 impl Default for Lpf2Block {
@@ -185,6 +205,7 @@ impl Lpf2Block {
             x2: LcLadder::default(),
             vr5_peak: Biquad::bypass(),
             x2_edge: Biquad::bypass(),
+            core: Core::new(sr),
         };
         s.reset(sr);
         s
@@ -192,6 +213,7 @@ impl Lpf2Block {
 
     pub fn reset(&mut self, sr: f64) {
         self.x1 = LcLadder::synthesize(sr, LPF_FC_X1_HZ);
+        self.core = Core::new(sr);
         self.vr4_peak = Biquad::peaking_eq(
             sr,
             LPF_FC_X1_HZ * VR_PEAK_RATIO,
@@ -218,13 +240,14 @@ impl Lpf2Block {
         self.x2.reset();
         self.vr5_peak.reset();
         self.x2_edge.reset();
+        self.core.memory = 0.;
     }
 
     /// Process one internal sample through `LPF-2`.
     /// `x2_mix`: `0.0` = `TIME ×1` (17 kHz), `1.0` = `TIME ×2` (8.5 kHz).
     #[inline]
     pub fn process(&mut self, x: f64, x2_mix: f64) -> f64 {
-        if x2_mix <= 0.0 {
+        let y = if x2_mix <= 0.0 {
             self.vr4_peak.process(self.x1.process(x))
         } else if x2_mix >= 1.0 {
             self.x2_edge
@@ -235,6 +258,24 @@ impl Lpf2Block {
                 .x2_edge
                 .process(self.vr5_peak.process(self.x2.process(x)));
             y1 + x2_mix * (y2 - y1)
+        };
+        self.core.process(y, 0.94, 0.65)
+    }
+}
+
+#[test]
+fn ferrite_remembers_direction_and_relaxes_at_rest() {
+    for sr in [88_200., 96_000., 192_000.] {
+        let mut rising = Core::new(sr);
+        let mut falling = Core::new(sr);
+        falling.process(1.5, 1.05, 1.4);
+        let a = rising.process(1.15, 1.05, 1.4);
+        let b = falling.process(1.15, 1.05, 1.4);
+        assert!(a > b + 0.0001);
+        for _ in 0..(sr * 0.05) as usize {
+            assert_eq!(falling.process(0., 1.05, 1.4), 0.);
         }
+        assert_eq!(a, falling.process(1.15, 1.05, 1.4));
+        assert_eq!(falling.process(0.2, 1.05, 1.4), 0.2);
     }
 }

@@ -167,7 +167,7 @@ pub fn mix_amp_saturate(x: f64) -> f64 {
         let over = (ax - KNEE) / SPAN;
         // Subtle asymmetric clipping in the PNP TR121 summing stage
         let asym = if x >= 0.0 { 1.0 } else { 0.97 };
-        let y = KNEE + (SPAN * asym) * over.tanh();
+        let y = KNEE + (SPAN * asym) * (over / asym).tanh();
         if x >= 0.0 { y } else { -y }
     }
 }

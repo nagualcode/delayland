@@ -215,7 +215,7 @@ def main():
     )
     parser.add_argument(
         "--renderer",
-        default="target/release/delayland-render",
+        default="target/release/yoshidelay3000-render",
         help="path to the Delayland offline renderer",
     )
     parser.add_argument(
@@ -238,7 +238,7 @@ def main():
         parser.error(f"reference plugin not found: {plugin_path}")
     if not renderer.exists():
         parser.error(
-            f"renderer not found; build it with cargo build --release --bin delayland-render"
+            f"renderer not found; build it with cargo build --release --bin yoshidelay3000-render"
         )
     output_dir.mkdir(parents=True, exist_ok=True)
 

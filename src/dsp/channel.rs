@@ -157,11 +157,15 @@ pub struct Sde3000Channel {
     /// interpolation (eliminates sample-rate-dependent linear-interp HF droop).
     adc_hist: [f64; 3],
     /// Output Sample-and-Hold (Zero-Order Hold) latch values.
+    dac_target: f64,
     zoh_curr: f64,
     zoh_prev: f64,
 
     /// Feedback return state (1 internal tick delay around the analog loop).
     fb_state: f64,
+    return_coupling: crate::dsp::biquad::Biquad,
+    overload: f64,
+    recovery: f64,
 
     /// Click-free `UNIGAIN` output attenuator (`SW2D/E/F`: `1.0` in `+4 dBm`, `-24 dB` in `-20 dBm`).
     unigain_out_gain: f64,
@@ -239,9 +243,13 @@ impl Sde3000Channel {
             write_ptr: 0,
             vco_phase: 0.0,
             adc_hist: [0.0; 3],
+            dac_target: 0.,
             zoh_curr: 0.0,
             zoh_prev: 0.0,
             fb_state: 0.0,
+            return_coupling: crate::dsp::biquad::Biquad::bypass(),
+            overload: 0.,
+            recovery: 0.,
             unigain_out_gain: 1.0,
             unigain_out_alpha: 0.002,
             x2_mix: 0.0,
@@ -309,6 +317,10 @@ impl Sde3000Channel {
         self.fb_phase.reset(self.internal_sr, 48_229.0, 3.4);
         self.gain_alpha = 1.0 - (-1.0 / (0.004 * self.internal_sr)).exp();
         self.unigain_out_alpha = self.gain_alpha;
+        // Separate subsonic coupling from the switchable TR44 bass cut.
+        self.return_coupling =
+            crate::dsp::biquad::Biquad::from_analog_1st_hpf(self.internal_sr, 2.0);
+        self.recovery = (-1. / (0.012 * self.internal_sr)).exp();
         self.meter_release = (-1.0 / (0.08 * self.internal_sr)).exp();
 
         self.clear_audio_memory();
@@ -335,9 +347,12 @@ impl Sde3000Channel {
         self.write_ptr = 0;
         self.vco_phase = 0.0;
         self.adc_hist = [0.0; 3];
+        self.dac_target = 0.;
         self.zoh_curr = 0.0;
         self.zoh_prev = 0.0;
         self.fb_state = 0.0;
+        self.return_coupling.reset();
+        self.overload = 0.;
         self.hold_active = false;
         self.clock_phase = 0.0;
         self.clock_lit = false;
@@ -554,7 +569,15 @@ impl Sde3000Channel {
         } else {
             head_out + self.fb_state
         };
-        let mix_sat = mix_amp_saturate(mix_in);
+        // Short overload recovery at the summing node. The actual loop
+        // recirculates compressed samples. Never multiply by a repeat count.
+        let headroom = 1. - 0.065 * self.overload;
+        let mix_sat = headroom * mix_amp_saturate(mix_in / headroom);
+        let stress = (mix_in.abs() - 0.65).clamp(0., 1.);
+        self.overload = stress.max(self.overload * self.recovery);
+        if self.overload < 1e-12 {
+            self.overload = 0.;
+        }
 
         // 4. Pre-emphasis (TR122: +12.33 dB HF boost) -> LPF-1 (S097623 + ferrite)
         let pre = self.emph_filter.process_pre_emphasis(mix_sat);
@@ -599,7 +622,18 @@ impl Sde3000Channel {
 
             self.compander.update_vco_sr(vco_fs);
             self.zoh_prev = self.zoh_curr;
-            self.zoh_curr = self.clock_dram_strobe(sample_at_strobe, holding);
+            let target = self.clock_dram_strobe(sample_at_strobe, holding);
+            // Average the residual from a first-order DAC step over one
+            // strobe period. For T >> tau, its area is delta * tau.
+            // The target settles before the next strobe. Never feed the
+            // averaged error back into the converter or frozen DRAM.
+            const SETTLING_S: f64 = 80e-9; // inferred, independent of host rate
+            self.zoh_curr = if ENABLE_COMPANDING_PCM {
+                target + (self.dac_target - target) * (SETTLING_S * vco_fs)
+            } else {
+                target
+            };
+            self.dac_target = target;
 
             // Exact sub-sample integrated ZOH step: eliminates host-vs-VCO clock beating
             // while preserving 100% of the authentic physical sinc(pi*f/f_vco) aperture!
@@ -620,7 +654,7 @@ impl Sde3000Channel {
         let fb_raw = fb_phased * self.fb_gain_smooth;
         let fb_filtered = self.emph_filter.process_feedback_hpf(fb_raw);
         // Bound internal loop state tightly against runaway overflow / NaN
-        self.fb_state = safe_clamp_f64(fb_filtered, -4.0, 4.0);
+        self.fb_state = safe_clamp_f64(self.return_coupling.process(fb_filtered), -4.0, 4.0);
 
         // 9b. Delay Out Path: OUT RM-1 (60=1:1) -> Delay Phase (TR128/TR78) -> FILTER TR76 LF shelf
         let dly_phased = self.dly_phase.process(de_out, p.delay_phase_inv);
