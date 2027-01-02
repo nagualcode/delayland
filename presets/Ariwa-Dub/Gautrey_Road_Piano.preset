@@ -1,16 +1,16 @@
-name = "Bruce Road"
-uuid = "89dfe69e-4c3f-5df1-9f94-e23d64515dc4"
+name = "Gautrey Road Piano"
+uuid = "bf561857-3ceb-5638-9782-992184f89446"
 category = "Ariwa Dub"
 author = "Jardim Sonoro"
-comment = "Short filtered answers for rimshots and clipped guitar."
+comment = "Offbeat piano with a darker 227 ms trail."
 default = false
 
 [params]
-delay_time_ms = 148.0
+delay_time_ms = 227.0
 tempo_sync = false
 sync_division = 5
-feedback = 43
-delay_out = 31
+feedback = 62
+delay_out = 33
 mod_rate = 0
 mod_depth = 0
 input_att_db = 0.0

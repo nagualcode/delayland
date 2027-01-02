@@ -759,7 +759,7 @@ mod tests {
         press(1005., 40., 6.1, 0.04);
         assert_eq!(p.feedback.value(), 36);
         press(180., 190., 6.4, 0.04);
-        press(330., 199., 6.6, 0.04); // Brixton in the fifth row
+        press(330., 199., 6.6, 0.04); // Brixton Aux in the fifth row
         assert_eq!(p.output_mode.value(), OutputRouting::DelayOnly);
         assert_eq!(p.effective_delay_ms(), 303.);
     }

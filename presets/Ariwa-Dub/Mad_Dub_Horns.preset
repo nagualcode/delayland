@@ -1,8 +1,8 @@
-name = "Brixton"
-uuid = "6bf0eafa-88fb-574f-8656-b7d718d5510d"
+name = "Mad Dub Horns"
+uuid = "c2b9256d-743c-5a19-a51e-fa713a89ece9"
 category = "Ariwa Dub"
 author = "Jardim Sonoro"
-comment = "Aux return. Ride the send for a beat and let the 303 ms tail play."
+comment = "A Dub Lesson. Throw a single chord into a fixed 303 ms echo."
 default = false
 
 [params]
@@ -10,7 +10,7 @@ delay_time_ms = 303.0
 tempo_sync = false
 sync_division = 5
 feedback = 59
-delay_out = 60
+delay_out = 36
 mod_rate = 0
 mod_depth = 0
 input_att_db = 0.0
@@ -22,6 +22,6 @@ feedback_phase = false
 hold = false
 unigain = 0
 time_expand = 1.0
-output_mode = 1
+output_mode = 0
 stereo_offset_ms = 0.0
 bypass = false

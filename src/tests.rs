@@ -1371,7 +1371,7 @@ fn free_clock_wander_is_bounded_and_resettable() {
 fn brixton_returns_only_fixed_dub_echoes() {
     let mem = crate::factory::FACTORY_PRESETS
         .iter()
-        .find(|m| m.file_stem == "Brixton")
+        .find(|m| m.file_stem == "Brixton_Aux")
         .unwrap();
     let params = DelaylandParams::default();
     apply_memory_direct(&params, mem);

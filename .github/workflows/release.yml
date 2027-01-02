@@ -70,4 +70,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum Yoshidelay-3000-*.zip > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Yoshidelay 3000 (YD-3000) $GITHUB_REF_NAME" --notes "Breaking change to plugin identity. Older sessions require the previous plugin. Adds stateful LC saturation, converter attack and settling, overload recovery, subsonic return coupling and bounded clock wander. VST3 and CLAP on all platforms. AUv2 on Apple Silicon. macOS builds are locally signed and have no Apple notarization." Yoshidelay-3000-*.zip SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Yoshidelay 3000 (YD-3000) $GITHUB_REF_NAME" --notes "Adds six Ariwa Dub presets in slots 25-30, including Mad Dub Horns and Brixton Aux at 303 ms. Brixton Aux is wet only. The original 24 presets retain their positions. VST3 and CLAP on all platforms. AUv2 on Apple Silicon. macOS builds are locally signed and have no Apple notarization." Yoshidelay-3000-*.zip SHA256SUMS.txt

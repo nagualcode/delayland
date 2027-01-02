@@ -10,7 +10,7 @@ See the [hardware measurements and listening notes](docs/CALIBRATION.md) for the
 
 ## Download and installation
 
-[GitHub releases](https://github.com/nagualcode/delayland/releases) provide CLAP and VST3 for Windows x64, Linux x64 and Apple Silicon. macOS also includes AUv2. Verify the ZIP against SHA256SUMS.txt and copy each complete bundle into the corresponding host scan directory. macOS uses ad hoc signing. The binaries are not notarized.
+[GitHub releases](https://github.com/nagualcode/yoshidelay/releases) provide CLAP and VST3 for Windows x64, Linux x64 and Apple Silicon. macOS also includes AUv2. Verify the ZIP against SHA256SUMS.txt and copy each complete bundle into the corresponding host scan directory. macOS uses ad hoc signing. The binaries are not notarized.
 
 ### Upgrading from Delayland
 
@@ -35,18 +35,18 @@ The library includes eight [1983 memories](docs/CIRCUIT.md#5-factory-presets-8-m
 
 ### Ariwa Dub · slots 25–30
 
-The two 303 ms settings take their timing from the repeating chords, snare and skank in Mad Professor’s *A Dub Lesson*. The settings are listening studies. Both run freely with modulation off and matched left and right times. For a centered return, feed Brixton a mono send.
+The two 303 ms settings take their timing from the repeating chords, snare and skank in Mad Professor’s *A Dub Lesson*. The settings are listening studies. Both run freely with modulation off and matched left and right times. For a centered return, feed Brixton Aux a mono send.
 
 | Slot | Preset | Time | Feedback dial | Output | Try it on |
 | --- | --- | --- | --- | --- | --- |
-| 25 | Mad Dub | 303 ms | 59 | Mix Out | A single chord on an insert |
-| 26 | Brixton | 303 ms | 59 | Delay Only | A shared aux for snare and keys |
-| 27 | Bruce Road | 148 ms | 43 | Mix Out | A short filtered rimshot answer |
-| 28 | Gautrey Road | 227 ms | 62 | Mix Out | Offbeat piano or guitar |
-| 29 | Coco Dub | 404 ms | 65 | Mix Out | A gently drifting bass fill |
-| 30 | No Protection | 606 / 623 ms | 71 | Dual Stereo | A long, wide vocal throw |
+| 25 | Mad Dub Horns | 303 ms | 59 | Mix Out | A single brass stab on an insert |
+| 26 | Brixton Aux | 303 ms | 59 | Delay Only | A shared aux for snare and keys |
+| 27 | Bruce Road Guitar | 148 ms | 43 | Mix Out | Short filtered guitar chops |
+| 28 | Gautrey Road Piano | 227 ms | 62 | Mix Out | Offbeat piano chords |
+| 29 | Coco Bass | 404 ms | 65 | Mix Out | A gently drifting bass fill |
+| 30 | No Protection Vocal | 606 / 623 ms | 71 | Dual Stereo | A long, wide vocal throw |
 
-For a live throw, put Brixton on a return, start with the send down, open it for one hit and close it again. Leave the return up while the repeats decay. Preset recall changes routing, so check Delay Only when switching patches on an aux.
+For a live throw, put Brixton Aux on a return, start with the send down, open it for one hit and close it again. Leave the return up while the repeats decay. Preset recall changes routing, so check Delay Only when switching patches on an aux.
 
 ## Building & Testing
 

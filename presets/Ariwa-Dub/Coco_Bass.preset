@@ -1,23 +1,23 @@
-name = "Gautrey Road"
-uuid = "bf561857-3ceb-5638-9782-992184f89446"
+name = "Coco Bass"
+uuid = "799128ce-286c-583d-8c76-917d1d6ef8fc"
 category = "Ariwa Dub"
 author = "Jardim Sonoro"
-comment = "Offbeat piano with a darker 227 ms trail."
+comment = "Slow pitch drift behind a bass fill. Leave space for the next note."
 default = false
 
 [params]
-delay_time_ms = 227.0
+delay_time_ms = 404.0
 tempo_sync = false
 sync_division = 5
-feedback = 62
-delay_out = 33
-mod_rate = 0
-mod_depth = 0
+feedback = 65
+delay_out = 27
+mod_rate = 7
+mod_depth = 3
 input_att_db = 0.0
 filter = true
 time_x2 = false
 delay_phase = false
-mod_on = false
+mod_on = true
 feedback_phase = false
 hold = false
 unigain = 0
