@@ -458,15 +458,16 @@ impl Rack {
         }
         for (i, m) in FACTORY_PRESETS.iter().enumerate() {
             let x = 15. + 215. * (i % 6) as f32;
-            let y = 44. + 43. * (i / 6) as f32;
+            let y = 44. + 35. * (i / 6) as f32;
             let selected = self.library == Some(i);
-            let rect = f.rect(x, y, 209., 37.);
+            let rect = f.rect(x, y, 209., 30.);
             let accent = match m.category {
                 crate::factory::PresetCategory::Factory1983 => face::AMBER,
                 crate::factory::PresetCategory::BlackBoxReference => CYAN,
                 crate::factory::PresetCategory::ArtistLegacy => C::from_rgb(222, 184, 255),
                 crate::factory::PresetCategory::DualRack => C::from_rgb(148, 203, 255),
                 crate::factory::PresetCategory::Experimental => GREEN,
+                crate::factory::PresetCategory::AriwaDub => C::from_rgb(255, 149, 133),
             };
             f.p.rect_filled(
                 rect,
@@ -480,14 +481,14 @@ impl Rack {
             let ink = if selected { BACK } else { C::WHITE };
             f.bold(
                 x + 19.,
-                y + 18.,
+                y + 15.,
                 &format!("{:02}", i + 1),
                 13.,
                 if selected { BACK } else { accent },
             );
             f.line(
-                (x + 35., y + 9.),
-                (x + 35., y + 28.),
+                (x + 35., y + 6.),
+                (x + 35., y + 24.),
                 1.,
                 ink.gamma_multiply(0.45),
             );
@@ -498,7 +499,7 @@ impl Rack {
                     .x;
             f.text(
                 x + 122.,
-                y + 18.,
+                y + 15.,
                 &title,
                 14. * (156. * f.s / width).min(1.),
                 ink,
@@ -757,5 +758,9 @@ mod tests {
         assert!(PanelSetting::capture(&p, 120.).matches(&FACTORY_PRESETS[0]));
         press(1005., 40., 6.1, 0.04);
         assert_eq!(p.feedback.value(), 36);
+        press(180., 190., 6.4, 0.04);
+        press(330., 199., 6.6, 0.04); // Brixton in the fifth row
+        assert_eq!(p.output_mode.value(), OutputRouting::DelayOnly);
+        assert_eq!(p.effective_delay_ms(), 303.);
     }
 }

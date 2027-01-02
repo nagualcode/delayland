@@ -1,0 +1,27 @@
+name = "Brixton"
+uuid = "6bf0eafa-88fb-574f-8656-b7d718d5510d"
+category = "Ariwa Dub"
+author = "Jardim Sonoro"
+comment = "Aux return. Ride the send for a beat and let the 303 ms tail play."
+default = false
+
+[params]
+delay_time_ms = 303.0
+tempo_sync = false
+sync_division = 5
+feedback = 59
+delay_out = 60
+mod_rate = 0
+mod_depth = 0
+input_att_db = 0.0
+filter = false
+time_x2 = false
+delay_phase = false
+mod_on = false
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 1
+stereo_offset_ms = 0.0
+bypass = false

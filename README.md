@@ -29,9 +29,24 @@ Yoshidelay 3000 models the complete analog-digital-analog (ADA) signal path from
 
 ## Preset Library
 
-The library includes eight [1983 memories](docs/CIRCUIT.md#5-factory-presets-8-memories-man), six vintage reference settings, six artist studies, two dual racks and two experimental patches. Use the arrows to browse all 24. Click the preset title to open the library. Select a tile to load that preset and return to the rack. **Close** or **Esc** returns with your edits intact. Release HOLD before recalling a sound.
+The library includes eight [1983 memories](docs/CIRCUIT.md#5-factory-presets-8-memories-man), six vintage reference settings, six artist studies, two dual racks, two experimental patches and six Ariwa Dub settings. Use the arrows to browse all 30. Click the preset title to open the library. Select a tile to load that preset and return to the rack. **Close** or **Esc** returns with your edits intact. Release HOLD before recalling a sound.
 
 ![YD-3000 preset library](docs/presets.png)
+
+### Ariwa Dub · slots 25–30
+
+The two 303 ms settings take their timing from the repeating chords, snare and skank in Mad Professor’s *A Dub Lesson*. The settings are listening studies. Both run freely with modulation off and matched left and right times. For a centered return, feed Brixton a mono send.
+
+| Slot | Preset | Time | Feedback dial | Output | Try it on |
+| --- | --- | --- | --- | --- | --- |
+| 25 | Mad Dub | 303 ms | 59 | Mix Out | A single chord on an insert |
+| 26 | Brixton | 303 ms | 59 | Delay Only | A shared aux for snare and keys |
+| 27 | Bruce Road | 148 ms | 43 | Mix Out | A short filtered rimshot answer |
+| 28 | Gautrey Road | 227 ms | 62 | Mix Out | Offbeat piano or guitar |
+| 29 | Coco Dub | 404 ms | 65 | Mix Out | A gently drifting bass fill |
+| 30 | No Protection | 606 / 623 ms | 71 | Dual Stereo | A long, wide vocal throw |
+
+For a live throw, put Brixton on a return, start with the send down, open it for one hit and close it again. Leave the return up while the repeats decay. Preset recall changes routing, so check Delay Only when switching patches on an aux.
 
 ## Building & Testing
 

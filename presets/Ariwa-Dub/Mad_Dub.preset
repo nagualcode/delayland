@@ -1,0 +1,27 @@
+name = "Mad Dub"
+uuid = "c2b9256d-743c-5a19-a51e-fa713a89ece9"
+category = "Ariwa Dub"
+author = "Jardim Sonoro"
+comment = "A Dub Lesson. Throw a single chord into a fixed 303 ms echo."
+default = false
+
+[params]
+delay_time_ms = 303.0
+tempo_sync = false
+sync_division = 5
+feedback = 59
+delay_out = 36
+mod_rate = 0
+mod_depth = 0
+input_att_db = 0.0
+filter = false
+time_x2 = false
+delay_phase = false
+mod_on = false
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 0
+stereo_offset_ms = 0.0
+bypass = false

@@ -1080,7 +1080,7 @@ fn render_ui_screenshot() {
     use crate::ui::look::LightMode;
     use std::io::Write;
 
-    let save_ppm = |path: &str, rgba: &[u8], w: u32, h: u32| {
+    let save_ppm = |path: &Path, rgba: &[u8], w: u32, h: u32| {
         let mut file = std::io::BufWriter::new(std::fs::File::create(path).expect("create ppm"));
         write!(file, "P6\n{w} {h}\n255\n").expect("ppm header");
         for px in rgba.chunks_exact(4) {
@@ -1102,20 +1102,24 @@ fn render_ui_screenshot() {
         let (rgba, w, h) = editor
             .screenshot(params)
             .expect("headless wgpu screenshot failed");
-        let path = format!("/tmp/delayland_c_{tag}.ppm");
+        let path = std::env::temp_dir().join(format!("delayland_c_{tag}.ppm"));
         save_ppm(&path, &rgba, w, h);
-        println!("Saved {tag} ({w}x{h}) -> {path}");
+        println!("Saved {tag} ({w}x{h}) -> {}", path.display());
     }
 
     // Classic hardware (active) UI
-    for (tag, idx) in [("hw_a1", 0usize), ("hw_ariwa", 8usize), ("hw_grid", 0usize)] {
+    for (tag, idx) in [
+        ("hw_a1", 0usize),
+        ("hw_ariwa", 24usize),
+        ("hw_grid", 0usize),
+    ] {
         let params = std::sync::Arc::new(DelaylandParams::default());
         apply_memory_direct(&params, &FACTORY_PRESETS[idx]);
         let mut editor = crate::ui::hardware::rack_editor(params.clone(), tag == "hw_grid");
         let (rgba, w, h) = editor.screenshot(params).expect("hw screenshot failed");
-        let path = format!("/tmp/delayland_c_{tag}.ppm");
+        let path = std::env::temp_dir().join(format!("delayland_c_{tag}.ppm"));
         save_ppm(&path, &rgba, w, h);
-        println!("Saved {tag} ({w}x{h}) -> {path}");
+        println!("Saved {tag} ({w}x{h}) -> {}", path.display());
     }
 }
 
@@ -1361,4 +1365,48 @@ fn free_clock_wander_is_bounded_and_resettable() {
         last
     };
     assert_eq!(run(), run());
+}
+
+#[test]
+fn brixton_returns_only_fixed_dub_echoes() {
+    let mem = crate::factory::FACTORY_PRESETS
+        .iter()
+        .find(|m| m.file_stem == "Brixton")
+        .unwrap();
+    let params = DelaylandParams::default();
+    apply_memory_direct(&params, mem);
+    let ch = params.snapshot_channel_with_bpm(86.);
+    assert_eq!(params.effective_delay_ms_with_bpm(132.), 303.);
+    let mode = params.output_mode.value().to_dsp();
+    let mut dsp = DelaylandDsp::new(48_000.);
+    dsp.snap_controls(&ch, 0., false);
+    let mut energy = [0.0_f64; 4];
+    let mut peak = [0.0_f32; 4];
+    let mut at = [0; 4];
+    let mut side = 0.;
+    for i in 0..48_000 {
+        let x = if i < 960 {
+            0.15 * (i as f32 * std::f32::consts::TAU * 800. / 48000.).sin()
+        } else {
+            0.
+        };
+        let (l, r) = dsp.process_frame(x, x, &ch, mode, 0., false, true);
+        side += f64::from(l - r).powi(2);
+        let k = (i + 7272) / 14544;
+        energy[k] += f64::from(l).powi(2);
+        if l.abs() > peak[k] {
+            peak[k] = l.abs();
+            at[k] = i;
+        }
+    }
+    // Independent rack clocks allow small phase differences on a mono send.
+    assert!(side < 0.03 * energy.iter().sum::<f64>());
+    assert!(energy[1] > 0.01 && energy[0] < energy[1] * 1e-5);
+    for k in 1..=3 {
+        assert!(at[k].abs_diff(k * 14544 + 480) < 600);
+        if k > 1 {
+            let loss = 10. * (energy[k - 1] / energy[k]).log10();
+            assert!((2.8..4.3).contains(&loss), "echo {k} lost {loss} dB");
+        }
+    }
 }

@@ -1,4 +1,4 @@
-//! Curated preset library for Delayland (24 presets across 5 families):
+//! Curated preset library for Yoshidelay (30 presets across 6 families):
 //!
 //! 1. **1983 factory** — All 8 authentic Roland SDE-3000 factory memories (`A-1`..`B-4`)
 //!    transcribed verbatim from the 1983 Owner's Manual (`[MAN]`).
@@ -22,15 +22,17 @@ pub enum PresetCategory {
     ArtistLegacy,
     DualRack,
     Experimental,
+    AriwaDub,
 }
 
 impl PresetCategory {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Factory1983,
         Self::BlackBoxReference,
         Self::ArtistLegacy,
         Self::DualRack,
         Self::Experimental,
+        Self::AriwaDub,
     ];
 
     /// Concretist lowercase group label.
@@ -41,6 +43,7 @@ impl PresetCategory {
             Self::BlackBoxReference => "classic delays",
             Self::DualRack => "dual rack",
             Self::Experimental => "experimental",
+            Self::AriwaDub => "ariwa dub",
             Self::ArtistLegacy => "artist legacy",
         }
     }
@@ -53,6 +56,7 @@ impl PresetCategory {
             Self::BlackBoxReference => "BlackBox-Reference",
             Self::DualRack => "Dual-Rack",
             Self::Experimental => "Experimental",
+            Self::AriwaDub => "Ariwa-Dub",
             Self::ArtistLegacy => "Artist-Legacy",
         }
     }
@@ -67,6 +71,7 @@ impl PresetCategory {
             Self::BlackBoxReference => (0xEDE5D2, 0x1F4C96),
             // Amarelo stage, Violeta panel neighbor
             Self::DualRack => (0xEDE5D2, 0x5F4C9E),
+            Self::AriwaDub => (0xEDE5D2, 0x1F4C96),
             Self::Experimental => (0xE6B73E, 0x1F4C96),
             Self::ArtistLegacy => (0xE6B73E, 0x5F4C9E),
         }
@@ -101,9 +106,9 @@ pub struct FactoryMemory {
     pub stereo_offset_ms: f64,
 }
 
-/// All 24 curated factory, classic & artist legacy presets (indices `0..8` are the 1983
+/// All 30 curated presets (indices `0..8` are the 1983
 /// Roland SDE-3000 factory memories `A-1` through `B-4`).
-pub const FACTORY_PRESETS: [FactoryMemory; 24] = [
+pub const FACTORY_PRESETS: [FactoryMemory; 30] = [
     // =========================================================================
     // 1. 1983 FACTORY (Exact 8 Roland SDE-3000 Owner's Manual pp. 13-14 `[MAN]`)
     // =========================================================================
@@ -712,6 +717,156 @@ pub const FACTORY_PRESETS: [FactoryMemory; 24] = [
         time_expand: 1.0,
         output_mode: OutputRouting::Mixed,
         stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "AUX-1",
+        category: PresetCategory::AriwaDub,
+        name: "mad dub",
+        subtitle: "A Dub Lesson. Throw a single chord into a fixed 303 ms echo.",
+        file_stem: "Mad_Dub",
+        delay_time_ms: 303.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Quarter,
+        feedback: 59,
+        delay_out: 36,
+        mod_rate: 0,
+        mod_depth: 0,
+        input_att_db: 0.0,
+        filter: false,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: false,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "AUX-2",
+        category: PresetCategory::AriwaDub,
+        name: "brixton",
+        subtitle: "Aux return. Ride the send for a beat and let the 303 ms tail play.",
+        file_stem: "Brixton",
+        delay_time_ms: 303.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Quarter,
+        feedback: 59,
+        delay_out: 60,
+        mod_rate: 0,
+        mod_depth: 0,
+        input_att_db: 0.0,
+        filter: false,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: false,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::DelayOnly,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "AUX-3",
+        category: PresetCategory::AriwaDub,
+        name: "bruce road",
+        subtitle: "Short filtered answers for rimshots and clipped guitar.",
+        file_stem: "Bruce_Road",
+        delay_time_ms: 148.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Quarter,
+        feedback: 43,
+        delay_out: 31,
+        mod_rate: 0,
+        mod_depth: 0,
+        input_att_db: 0.0,
+        filter: true,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: false,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "AUX-4",
+        category: PresetCategory::AriwaDub,
+        name: "gautrey road",
+        subtitle: "Offbeat piano with a darker 227 ms trail.",
+        file_stem: "Gautrey_Road",
+        delay_time_ms: 227.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Quarter,
+        feedback: 62,
+        delay_out: 33,
+        mod_rate: 0,
+        mod_depth: 0,
+        input_att_db: 0.0,
+        filter: true,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: false,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "AUX-5",
+        category: PresetCategory::AriwaDub,
+        name: "coco dub",
+        subtitle: "Slow pitch drift behind a bass fill. Leave space for the next note.",
+        file_stem: "Coco_Dub",
+        delay_time_ms: 404.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Quarter,
+        feedback: 65,
+        delay_out: 27,
+        mod_rate: 7,
+        mod_depth: 3,
+        input_att_db: 0.0,
+        filter: true,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: true,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::Mixed,
+        stereo_offset_ms: 0.0,
+    },
+    FactoryMemory {
+        slot: "AUX-6",
+        category: PresetCategory::AriwaDub,
+        name: "no protection",
+        subtitle: "Twin racks at 606 and 623 ms. Let a vocal fragment drift away.",
+        file_stem: "No_Protection",
+        delay_time_ms: 606.0,
+        tempo_sync: false,
+        sync_division: SyncDivision::Quarter,
+        feedback: 71,
+        delay_out: 26,
+        mod_rate: 5,
+        mod_depth: 4,
+        input_att_db: 0.0,
+        filter: true,
+        time_x2: false,
+        delay_phase: false,
+        mod_on: true,
+        feedback_phase: false,
+        hold: false,
+        unigain: UnigainLevel::Plus4dBm,
+        time_expand: 1.0,
+        output_mode: OutputRouting::DualStereoInvCv,
+        stereo_offset_ms: 17.0,
     },
 ];
 

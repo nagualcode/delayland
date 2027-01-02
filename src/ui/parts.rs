@@ -673,9 +673,10 @@ pub fn draw_preset_sign(p: &egui::Painter, rect: Rect, cat: PresetCategory, vari
     let accent = match cat {
         PresetCategory::Factory1983 => rgb(INK_LARANJA),
         PresetCategory::BlackBoxReference => rgb(INK_CEU),
-        PresetCategory::ArtistLegacy | PresetCategory::DualRack | PresetCategory::Experimental => {
-            rgb(INK_VIOLETA)
-        }
+        PresetCategory::ArtistLegacy
+        | PresetCategory::DualRack
+        | PresetCategory::Experimental
+        | PresetCategory::AriwaDub => rgb(INK_VIOLETA),
     };
 
     p.rect_filled(rect, CornerRadius::ZERO, bg);
@@ -761,7 +762,10 @@ pub fn draw_preset_sign(p: &egui::Painter, rect: Rect, cat: PresetCategory, vari
             );
         }
         (
-            PresetCategory::ArtistLegacy | PresetCategory::DualRack | PresetCategory::Experimental,
+            PresetCategory::ArtistLegacy
+            | PresetCategory::DualRack
+            | PresetCategory::Experimental
+            | PresetCategory::AriwaDub,
             _,
         ) => {
             p.circle_stroke(c, s * 0.34, Stroke::new(2.0_f32, ink));

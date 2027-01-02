@@ -1,0 +1,27 @@
+name = "No Protection"
+uuid = "e0b83f93-eed8-5907-8067-e8c227474c23"
+category = "Ariwa Dub"
+author = "Jardim Sonoro"
+comment = "Twin racks at 606 and 623 ms. Let a vocal fragment drift away."
+default = false
+
+[params]
+delay_time_ms = 606.0
+tempo_sync = false
+sync_division = 5
+feedback = 71
+delay_out = 26
+mod_rate = 5
+mod_depth = 4
+input_att_db = 0.0
+filter = true
+time_x2 = false
+delay_phase = false
+mod_on = true
+feedback_phase = false
+hold = false
+unigain = 0
+time_expand = 1.0
+output_mode = 2
+stereo_offset_ms = 17.0
+bypass = false
